@@ -58,6 +58,12 @@ export default function Experience() {
                         · {volinor.period}
                       </span>
                     </p>
+                    {volinor.previously && (
+                      <p className="mt-1 text-sm text-ink-faint">
+                        Previously {volinor.previously.role} ·{' '}
+                        {volinor.previously.period}
+                      </p>
+                    )}
                     <div className="mt-6 space-y-3 max-w-md">
                       {volinor.achievements.map((a, i) => (
                         <p
@@ -122,7 +128,7 @@ export default function Experience() {
             </motion.div>
           )}
 
-          {/* Supporting bento row: freelance, education, easter egg */}
+          {/* Supporting bento row: research role, education, easter egg */}
           {others.map((item) => (
             <motion.div
               key={item.id}

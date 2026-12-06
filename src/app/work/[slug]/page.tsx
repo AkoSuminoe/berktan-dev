@@ -57,8 +57,8 @@ export default async function CaseStudyPage({ params }: PageProps) {
 
   const sections = [
     { heading: 'Context', body: study.context },
-    { heading: 'What I did', body: study.approach },
-    { heading: 'What changed', body: study.impact },
+    { heading: study.headings?.approach ?? 'What I did', body: study.approach },
+    { heading: study.headings?.impact ?? 'What changed', body: study.impact },
   ].filter((section): section is { heading: string; body: string[] } =>
     Boolean(section.body?.length)
   );

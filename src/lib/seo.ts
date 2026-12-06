@@ -20,20 +20,29 @@ export const SITE_URL = siteConfig.url;
  */
 export const SITE_KEYWORDS = [
   'Graduate Software Engineer London',
+  'Graduate Backend Engineer London',
+  'Junior Backend Developer London',
+  'Python Developer London',
   'Junior Full Stack Developer London',
   'Graduate Software Developer London',
   'Junior React Developer London',
   'Next.js Developer London',
   'University of Westminster Software Engineering',
   siteConfig.fullName,
+  /* The name on his CV and LinkedIn. Search engines need both to see one person. */
+  'Yasin Berktan Solmaz',
 ];
 
 /** 51 characters, so it survives a SERP snippet without truncation. */
 export const DEFAULT_TITLE = `${siteConfig.fullName} | Graduate Software Engineer, London`;
 
-/** 174 characters. Google truncates around 160, so the tail is expendable. */
+/*
+ * Under 160 characters, so nothing is truncated. Positioning follows the CV
+ * (v3, 2026-12-06): backend and cloud first.
+ */
 export const DEFAULT_DESCRIPTION =
-  'Graduate software engineer and junior full stack developer in London. Final year BEng at the University of Westminster, graduating 2027. React, Next.js, TypeScript and Python.';
+  // Opens with the name: on a name search this is the snippet under the result.
+  'Berktan Solmaz, graduate software engineer in London focused on backend and cloud. Final year BEng at Westminster, graduating 2027. Python, Django, Kubernetes.';
 
 type PageMetadata = {
   /**

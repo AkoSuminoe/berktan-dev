@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { buildMetadata } from '@/lib/seo';
-import { buildBreadcrumbGraph } from '@/lib/jsonld';
+import { buildBreadcrumbGraph, buildCvPersonGraph } from '@/lib/jsonld';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import JsonLd from '@/components/JsonLd';
 import CvSheet from '@/components/cv/CvSheet';
@@ -19,9 +19,11 @@ import Footer from '@/components/Footer';
  */
 
 export const metadata: Metadata = buildMetadata({
-  title: 'CV',
+  /* The full name as on the CV and LinkedIn, so a search for it lands here. */
+  title: 'Yasin Berktan Solmaz | CV',
+  absoluteTitle: true,
   description:
-    'CV of Yasin Berktan Solmaz, a final year BEng Software Engineering student in London graduating in 2027. Backend and full-stack work with Python, Java, Django and Next.js. Readable here, downloadable as a PDF.',
+    'CV of Yasin Berktan Solmaz, a final year BEng Software Engineering student in London graduating in 2027. Backend and cloud work with Python, Django, FastAPI, Docker and Kubernetes. Readable here, downloadable as a PDF.',
   path: '/cv',
   ogType: 'profile',
 });
@@ -35,6 +37,7 @@ export default function CvPage() {
   return (
     <>
       <JsonLd data={buildBreadcrumbGraph(CRUMBS)} />
+      <JsonLd data={buildCvPersonGraph()} />
 
       <section className="pb-24 pt-28 sm:pt-36">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">

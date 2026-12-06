@@ -31,9 +31,10 @@ export default function About() {
           className="mt-10 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-dim"
         >
           Based in London, finishing a BEng in Software Engineering at the
-          University of Westminster and graduating in 2027. Alongside it I ship
-          freelance work and game-server automation, with ESP32 hardware
-          projects currently in progress.
+          University of Westminster and graduating in 2027. Alongside it I
+          build Django backends as an intern at Volinor, turn our winning
+          hackathon design into a hydroponics prototype as a student
+          researcher, and run this site on my own home server.
         </motion.p>
 
         <motion.div

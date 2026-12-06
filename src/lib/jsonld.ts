@@ -2,6 +2,7 @@ import { siteConfig, skills, isProfileLink } from '@/lib/site-config';
 import type { CaseStudy } from '@/lib/case-studies';
 import { faq } from '@/lib/faq';
 import { SITE_URL, DEFAULT_TITLE, DEFAULT_DESCRIPTION } from '@/lib/seo';
+import { cv } from '@/lib/cv';
 
 type JsonPrimitive = string | number | boolean | null;
 type JsonLdValue = JsonPrimitive | JsonLdValue[] | { [key: string]: JsonLdValue };
@@ -57,8 +58,13 @@ export function jsonLdScript(data: JsonLdGraph): string {
  *   truthful property until he graduates in 2027.
  * - `Review` / `AggregateRating`: self-issued ratings on your own page are
  *   exactly what Google's spam policy targets.
- * - `worksFor`: the freelance entry in site-config is still unverified, see
- *   AI_MEMORY.md section 3.
+ *
+ * `worksFor` is Volinor, confirmed by the CV (v3, 2026-12-06): a current
+ * internship. The old freelance entry that kept it out was removed from the
+ * site the same day.
+ *
+ * `alternateName` carries "Yasin Berktan Solmaz", the name on the CV, the PDF
+ * and LinkedIn. Without it the site and those profiles read as two people.
  */
 export function buildProfilePageGraph(): JsonLdGraph {
   return {
@@ -73,6 +79,7 @@ export function buildProfilePageGraph(): JsonLdGraph {
       '@type': 'Person',
       '@id': `${SITE_URL}/#person`,
       name: siteConfig.fullName,
+      alternateName: cv.name,
       givenName: 'Berktan',
       familyName: 'Solmaz',
       url: SITE_URL,
@@ -94,6 +101,11 @@ export function buildProfilePageGraph(): JsonLdGraph {
           latitude: siteConfig.coordinates.latitude,
           longitude: siteConfig.coordinates.longitude,
         },
+      },
+      worksFor: {
+        '@type': 'Organization',
+        name: 'Volinor Defence and Technology',
+        url: 'https://volinor.com',
       },
       affiliation: {
         '@type': 'CollegeOrUniversity',
@@ -117,6 +129,37 @@ export function buildProfilePageGraph(): JsonLdGraph {
       sameAs: siteConfig.socialLinks
         .filter((link) => isProfileLink(link.href))
         .map((link) => link.href),
+    },
+  };
+}
+
+/*
+ * The Person again, on /cv. Same @id as the home page's node, so a crawler
+ * merges the two into one entity rather than meeting a second person, and
+ * built from `cv.ts` so it says exactly what the page shows.
+ */
+export function buildCvPersonGraph(): JsonLdGraph {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${SITE_URL}/#person`,
+    name: siteConfig.fullName,
+    alternateName: cv.name,
+    url: SITE_URL,
+    description: cv.summary,
+    knowsAbout: cv.skills.flatMap((group) => group.items),
+    affiliation: {
+      '@type': 'CollegeOrUniversity',
+      name: 'University of Westminster',
+      sameAs: 'https://www.westminster.ac.uk/',
+    },
+    sameAs: cv.links.map((link) => link.href),
+    subjectOf: {
+      '@type': 'DigitalDocument',
+      name: `CV of ${cv.name}`,
+      url: new URL(cv.pdfPath, SITE_URL).toString(),
+      encodingFormat: 'application/pdf',
+      dateModified: cv.updatedIso,
     },
   };
 }

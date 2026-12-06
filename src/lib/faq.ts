@@ -33,13 +33,13 @@ export const faq: FaqItem[] = [
     id: 'location',
     question: 'Where are you based, and are you open to hybrid or remote?',
     answer:
-      'London. I am set up for hybrid or fully on-site work anywhere reachable in the city, and I am comfortable working remotely, having already done so on freelance projects.',
+      'London. I am set up for hybrid or fully on-site work anywhere reachable in the city, and I am comfortable working remotely, having already done so on my Volinor internship, which moved from on-site to remote in 2026.',
   },
   {
     id: 'stack',
     question: 'What are you strongest in?',
     answer:
-      'TypeScript and React, and Next.js specifically, which is what this site is built with. Python for tooling and automation, and Django from coursework. Comfortable across SQL, REST APIs, Git and GitHub Actions. The case studies are the honest version of this list: they show what I have actually shipped rather than what I have read about.',
+      'Backend and cloud infrastructure in Python. I wrote most of the Django backend for volinor.com, with Google OAuth and an admin approval flow, and I ship FastAPI services on my own home server behind Docker and Cloudflare Tunnel. My final year project is a reinforcement learning autoscaler on Kubernetes (GKE). Java, SQL and TypeScript round it out, and this site is Next.js. The case studies are the honest version of this list: they show what I have actually shipped rather than what I have read about.',
   },
   {
     id: 'role',

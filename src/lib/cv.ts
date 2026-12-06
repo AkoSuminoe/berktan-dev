@@ -1,17 +1,20 @@
 /*
  * The CV, as data.
  *
- * Transcribed from `Desktop/IS BASVURU SEYSI/Yasin_Berktan_Solmaz_CV.docx`
- * (re-exported 2026-09-01), which is the authority for everything here. The
- * PDF served from `public/cv/` is exported from that same file, so the page
- * and the download cannot say different things. If the DOCX changes, re-export
- * the PDF and update this file in the same pass.
+ * Transcribed from `Desktop/IS BASVURU SEYSI/Yasin_Berktan_Solmaz_CV_v3.docx`
+ * (2026-12-06), which is the authority for everything here. The PDF served
+ * from `public/cv/` is the PDF exported from that same file, so the page and
+ * the download cannot say different things. If the DOCX changes, replace the
+ * PDF and update this file in the same pass.
  *
- * Deliberately NOT derived from `site-config.ts`. That file is downstream of
- * the CV, not the other way round, and the two currently disagree on one
- * point: the CV carries the Jun 2026 backend internship that the home page's
- * experience section does not, and the home page carries a freelance entry the
- * CV does not. Pointing this file at site-config would silently pick a winner.
+ * Transcription conventions: "to" for ranges and "and" for "&", because the
+ * site copy carries no en dashes (Hard Rule 5); the company is written
+ * "Volinor" rather than the CV's dotted-capital "VOLİNOR", matching every
+ * other mention on the site.
+ *
+ * `site-config.ts` was brought in line with this CV on 2026-12-06 (the
+ * freelance entry is gone), but it stays a separate file: the home page
+ * summarises, this page transcribes.
  *
  * The mobile number on the DOCX is deliberately absent. It is in the PDF, which
  * someone chooses to download; rendering it into a public, crawlable page hands
@@ -36,15 +39,18 @@ export type CvRole = {
   period: string;
   /** Renders the live dot, the same signal the availability pill uses. */
   current?: boolean;
+  /** May be empty: the CV lists some roles on a single line. */
   bullets: string[];
 };
 
 export type CvProject = {
   id: string;
   name: string;
+  /** Where it came from, e.g. the final year project or a hackathon. */
+  context?: string;
   stack: string;
-  blurb: string;
-  repo?: string;
+  bullets: string[];
+  link?: { href: string; display: string };
 };
 
 export const cv = {
@@ -73,32 +79,58 @@ export const cv = {
 
   /** Root-relative. The file is committed, so this can never 404. */
   pdfPath: '/cv/yasin-berktan-solmaz-cv.pdf',
-  pdfMeta: 'PDF, one page, 150 KB',
+  pdfMeta: 'PDF, one page, 65 KB',
   /** Shown as the "as of" line, so an old print is obvious. */
-  updated: 'September 2026',
+  updated: 'December 2026',
+  /** The same date, machine readable, for the sitemap's lastmod. */
+  updatedIso: '2026-12-06',
 
   summary:
-    'Final year BEng Software Engineering student at the University of Westminster, currently interning at Volinor Defence and Technology in a backend role. Experience building and deploying full-stack web applications, backend systems and self-hosted projects. Final year project will use both Java and Python.',
+    'Final year Software Engineering student focused on backend and cloud infrastructure, building an energy-aware reinforcement learning autoscaler on Kubernetes (GKE) for my final year project.',
 
   skills: [
-    { label: 'Languages', items: ['Python', 'Java', 'JavaScript', 'SQL'] },
     {
-      label: 'Tools and platforms',
-      items: ['Docker', 'Git and GitHub', 'Linux (Ubuntu, WSL2)', 'Cloudflare Tunnel'],
+      label: 'Languages',
+      items: ['Python', 'Java', 'SQL', 'JavaScript and TypeScript', 'C#', 'Dart'],
     },
     {
-      label: 'Technologies',
+      label: 'Backend and infrastructure',
       items: [
+        'Django and DRF',
+        'FastAPI',
         'REST APIs',
         'OAuth',
-        'Authentication',
-        'Backend development',
-        'Full-stack development',
+        'Docker',
+        'Kubernetes (GKE)',
+        'Linux',
+        'Cloudflare Tunnel',
+        'Git',
+      ],
+    },
+    {
+      label: 'ML and other',
+      items: [
+        'Reinforcement learning (PPO, Gymnasium)',
+        'Kepler',
+        'Next.js',
+        'Flutter',
+        'ESP32',
       ],
     },
   ] satisfies CvSkillGroup[],
 
   experience: [
+    {
+      id: 'westminster-research',
+      role: 'Student Researcher (Hydroponics Prototype)',
+      company: 'University of Westminster',
+      location: 'London',
+      period: 'Nov 2026 to present',
+      current: true,
+      bullets: [
+        'Paid part-time role after our hackathon win: building our hydroponic design into a working prototype, from pump wiring to control software.',
+      ],
+    },
     {
       id: 'volinor-backend',
       role: 'Full-Stack and Backend Developer Intern',
@@ -107,11 +139,10 @@ export const cv = {
       period: 'Jun 2026 to present',
       current: true,
       bullets: [
-        'Started on-site as a full-stack intern, then moved into a backend-focused role in July and continued remotely through December.',
-        'Built the backend of the company website (volinor.com) using Django, writing around 90% of the backend code.',
-        'Structured the code with separate model, view and service classes, keeping logic such as admin approval checks encapsulated in their own classes rather than in the views.',
-        'Added Google OAuth login and email verification, with an admin-approved whitelist step before new users are given access.',
-        'Built the admin panel, including product management and a pending-member queue, with an automatic email to the admin for each new sign-up.',
+        'Wrote around 90% of the backend for volinor.com in Django, first on-site and then remotely.',
+        'Separated model, view and service classes, keeping logic like admin approval checks out of the views.',
+        'Added Google OAuth login and email verification, with an admin-approved whitelist before access.',
+        'Built the admin panel with product management, a pending-member queue and sign-up email alerts.',
       ],
     },
     {
@@ -121,8 +152,7 @@ export const cv = {
       location: 'Turkey',
       period: 'May 2024 to Sep 2024',
       bullets: [
-        'Wrote technical documentation for 5+ software projects and coordinated workflow tools for a 10-person team.',
-        'Supported requirements analysis and testing, and set up reporting templates that made cross-team updates easier.',
+        'Documented 5+ software projects and supported requirements and testing for a 10-person team.',
       ],
     },
     {
@@ -131,64 +161,103 @@ export const cv = {
       company: 'Waitrose and Partners',
       location: 'London',
       period: 'Mar 2025 to Jun 2025',
-      bullets: [
-        'Handled till operations and day-to-day customer service in a busy retail environment.',
-      ],
-    },
-    {
-      id: 'losev',
-      role: 'Volunteer Sales Assistant',
-      company: 'LOSEV',
-      location: 'Turkey',
-      period: 'Jun 2022 to Jul 2022',
-      bullets: [
-        'Supported charity sales and fundraising, contributing to over £2,000 in donations.',
-      ],
+      bullets: [],
     },
   ] satisfies CvRole[],
 
   projects: [
     {
+      id: 'wattscale',
+      name: 'wattscale, energy-aware Kubernetes autoscaler',
+      context: 'Final year project',
+      /*
+       * Checked against the project's own README (Desktop/wattscale,
+       * 2026-11-18) rather than copied from the CV line, which said
+       * "pod-level Kepler measurements". The README is explicit that Kepler on
+       * cloud VMs is a software estimate and pod values are attributions, never
+       * measurements, and that the agent is not trained yet, so the approach is
+       * stated as an approach, not as a result.
+       */
+      stack: 'Python, Gymnasium, Stable-Baselines3 (PPO), Kubernetes (GKE), Kepler, Prometheus',
+      bullets: [
+        'Investigating how the choice of energy signal changes the scaling decisions and energy use of a PPO autoscaler on Kubernetes (supervisor: Dr Hamed Hamzeh).',
+        "Comparing a CPU-based analytical power model with Kepler's software-based estimate, against the CPU-based Horizontal Pod Autoscaler as the baseline.",
+        'Approach: train and validate the agent in a Gymnasium simulator, then measure how well the results transfer to a GKE testbed.',
+      ],
+    },
+    {
       id: 'berktan-dev',
-      name: 'berktan.dev, personal portfolio and home server',
-      stack: 'Docker, Ubuntu, Cloudflare Tunnel',
-      blurb:
-        'Self-hosted portfolio site running on a home laptop, hosting live demos of personal projects.',
-      repo: 'https://github.com/AkoSuminoe/berktan-dev',
+      name: 'berktan.dev, self-hosted home server',
+      stack: 'Docker, Ubuntu (WSL2), Caddy, Cloudflare Tunnel, pm2',
+      bullets: [
+        'Runs my portfolio and live demos behind Caddy and Cloudflare Tunnel, with GitHub webhook auto-deploys.',
+      ],
+      link: {
+        href: 'https://github.com/AkoSuminoe/berktan-dev',
+        display: 'github.com/AkoSuminoe/berktan-dev',
+      },
+    },
+    {
+      id: 'vigil',
+      name: 'Vigil, log triage agent',
+      context: 'GDG London AI DevCamp Hackathon, Oct 2026',
+      stack: 'Google ADK, Python',
+      bullets: [
+        'Solo-built AI agent that reads server logs, groups related errors and writes incident reports.',
+      ],
+      link: { href: 'https://vigil.berktan.dev', display: 'vigil.berktan.dev' },
+    },
+    {
+      id: 'radarwake',
+      name: 'radarwake, presence-aware PC wake',
+      stack: 'ESP32-S3, mmWave radar, electronics',
+      bullets: [
+        "ESP32-S3 + mmWave radar that detects when I'm at my desk and wakes my PC via an optocoupler on the power button.",
+      ],
+      link: {
+        href: 'https://github.com/AkoSuminoe/radarwake',
+        display: 'github.com/AkoSuminoe/radarwake',
+      },
     },
     {
       id: 'whisper',
       name: 'Whisper Subtitle Generator',
-      stack: 'Python, OpenAI Whisper',
-      blurb:
-        'Tool that generates subtitles from audio and video, deployed as a live demo on berktan.dev.',
-      repo: 'https://github.com/AkoSuminoe/whisper-subtitle-generator',
+      stack: 'Python, FastAPI, OpenAI Whisper',
+      bullets: [
+        'Generates subtitles from audio and video; deployed as a live demo on my home server.',
+      ],
+      link: {
+        href: 'https://github.com/AkoSuminoe/whisper-subtitle-generator',
+        display: 'github.com/AkoSuminoe/whisper-subtitle-generator',
+      },
     },
     {
       id: 'cs2',
       name: 'CS2 AWP Lego Server Creator',
-      stack: 'C#, CounterStrikeSharp',
-      blurb:
-        'Setup tool for a dedicated Counter-Strike 2 server with automated configuration and 86% test coverage.',
-      repo: 'https://github.com/AkoSuminoe/Cs2_AwpLego_Server_Creator',
-    },
-    {
-      id: 'aim-trace',
-      name: 'aim_trace, shooting practice app (team project)',
-      stack: 'Flutter and Dart, BLE, IMU',
-      blurb:
-        'Flutter app that pairs with a wearable IMU sensor band to track hand and gun movement. Built the Bluetooth connection and the data pipeline as one of two developers.',
+      stack: 'Python, C#, CounterStrikeSharp',
+      bullets: [
+        'Setup tool for a dedicated CS2 server with automated configuration and 86% test coverage.',
+      ],
+      link: {
+        href: 'https://github.com/AkoSuminoe/Cs2_AwpLego_Server_Creator',
+        display: 'github.com/AkoSuminoe/Cs2_AwpLego_Server_Creator',
+      },
     },
   ] satisfies CvProject[],
+
+  achievements: [
+    '1st Place (team), Cavendish Living Lab Sustainability Hackathon, Oct 2026; led the technical side.',
+    'Westminster Working Cultures Tokyo, Sep 2026: company visits and alumni networking; WWC International badge.',
+    'WBL Live Project (CSE) Certificate, Aug 2026.',
+  ],
 
   education: {
     degree: 'BEng Software Engineering',
     university: 'University of Westminster',
     period: '2024 to 2027',
+    grade: 'Expected: 2:1',
     lines: [
-      'Final year project (2026 to 2027): building a software solution using Java and Python, applying system design, testing, version control and deployment.',
-      'Relevant modules: object-oriented programming, database systems, machine learning and data mining, algorithms.',
-      'Achievements: selected for the WWC Tokyo Programme; WBL Live Project (CSE) Certificate, Aug 2026.',
+      'Relevant modules: Concurrent Programming, Formal Methods, Machine Learning, Database Systems, Algorithms.',
     ],
   },
 

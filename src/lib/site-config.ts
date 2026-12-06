@@ -6,7 +6,8 @@ export const siteConfig = {
   title: 'Graduate Software Engineer',
   /** Canonical origin. Everything that builds an absolute URL reads this. */
   url: 'https://berktan.dev',
-  bio: "I'm a final year BEng Software Engineering student at the University of Westminster in London, graduating in 2027. I build full-stack web apps with React and Next.js, automate game servers, and tinker with ESP32/ESP8266 hardware. Alongside my studies I take on freelance work.",
+  /* From the CV (v3, 2026-12-06), which is the source for every fact here. */
+  bio: "I'm a final year BEng Software Engineering student at the University of Westminster in London, graduating in 2027, focused on backend and cloud infrastructure. I build Django backends as an intern at Volinor Defence and Technology, my final year project is an energy-aware reinforcement learning autoscaler on Kubernetes, and I run this site on my own home server.",
   email: 'hi@berktan.dev',
   location: 'London, UK',
   /** Central London, for the location widget and the Person schema. */
@@ -73,6 +74,8 @@ export type ExperienceItem = {
   location?: string;
   /** Renders as the full-width case-study slab in Experience.tsx. Exactly one. */
   featured?: boolean;
+  /** An earlier role at the same company, shown as one line on the slab. */
+  previously?: { role: string; period: string };
   achievements: string[];
 };
 
@@ -84,31 +87,39 @@ export type EducationItem = {
   highlights: string[];
 };
 
+/*
+ * Brought in line with the CV (v3, 2026-12-06) on Berktan's decision. The
+ * "Freelance Full Stack Developer, 2023 - Present" entry that used to sit here
+ * was never on any CV and has been removed; do not bring it back without him.
+ */
 export const experience: ExperienceItem[] = [
   {
-    id: 'exp0',
-    role: 'Software Development Specialist',
+    id: 'volinor-backend',
+    role: 'Full-Stack and Backend Developer Intern',
     company: 'Volinor Defence and Technology',
-    period: 'May 2024 - Sep 2024',
+    period: 'Jun 2026 - Present',
     location: 'Turkey',
+    // Featured because volinor.com, the slab's outbound link, is this role's work.
     featured: true,
+    previously: {
+      role: 'Software Development Specialist',
+      period: 'May 2024 - Sep 2024',
+    },
     achievements: [
-      'Prepared and compiled technical documentation for 5+ software projects, aligned to engineering standards and client requirements.',
-      'Coordinated workflow tooling and task tracking for a 10-person engineering team, lifting task completion efficiency by 20%.',
-      'Ran requirement analysis and initial testing for internal tools, adding a 15% productivity increase across teams.',
-      'Designed standard reporting templates that cut meeting times by 30%.',
+      'Wrote around 90% of the backend for volinor.com in Django, first on-site and then remotely.',
+      'Separated model, view and service classes, keeping logic like admin approval checks out of the views.',
+      'Added Google OAuth login and email verification, with an admin-approved whitelist before access.',
+      'Built the admin panel with product management, a pending-member queue and sign-up email alerts.',
     ],
   },
   {
-    id: 'exp1',
-    role: 'Full Stack Developer',
-    company: 'Freelance',
-    period: '2023 - Present',
-    location: 'Remote',
+    id: 'westminster-research',
+    role: 'Student Researcher, Hydroponics Prototype',
+    company: 'University of Westminster',
+    period: 'Nov 2026 - Present',
+    location: 'London',
     achievements: [
-      'Designed and developed modern web applications for various clients using React, Next.js and Node.js.',
-      'Implemented responsive, accessible UI components with Tailwind CSS and Framer Motion.',
-      'Set up CI/CD pipelines and managed cloud deployments on personal infrastructure.',
+      'Paid part-time role after our hackathon win: building our hydroponic design into a working prototype, from pump wiring to control software.',
     ],
   },
 ];
@@ -121,21 +132,21 @@ export const education: EducationItem[] = [
     /* Three years, not four: the placement year was cancelled 2026-08-27. */
     period: '2024 - 2027',
     highlights: [
-      'Coursework across object-oriented programming, database systems, algorithms, and machine learning and data mining.',
-      'Building full-stack applications as part of coursework and personal work.',
+      'Modules across concurrent programming, formal methods, machine learning, database systems and algorithms.',
+      'Final year project: wattscale, comparing energy signals for a reinforcement learning autoscaler on Kubernetes (GKE).',
     ],
   },
 ];
 
 /*
  * Every entry here must be something Berktan has actually shipped or studied.
- * Derived from the public repos (berktan-dev, Cs2_AwpLego_Server_Creator,
- * 5COSC021W-CWK2-Group-FENER) and his own GitHub profile README, 2026-08-25.
- * The previous list named GraphQL, tRPC, Prisma, Zustand, Playwright, AWS,
- * MongoDB and Figma, none of which appear anywhere in his work. Do not add a
- * technology here to pad the row; a recruiter reads this as a claim.
+ * Rebuilt 2026-12-06 from the technical skills section of his CV (v3), plus
+ * React and Tailwind CSS, which this site's own public repo evidences. An
+ * earlier session once padded this with GraphQL, tRPC, Prisma, AWS and others
+ * he has never used. Do not add a technology to pad the row; a recruiter reads
+ * this as a claim.
  */
 export const skills = [
-  ['TypeScript', 'JavaScript', 'Python', 'Java', 'React', 'Next.js', 'Tailwind CSS', 'Framer Motion', 'HTML', 'CSS'],
-  ['Django', 'SQL', 'Node.js', 'REST APIs', 'pytest', 'Git', 'GitHub Actions', 'CI/CD', 'Cloud Deployment', 'Jira'],
+  ['Python', 'Java', 'SQL', 'TypeScript', 'JavaScript', 'C#', 'Dart', 'Django', 'Django REST Framework', 'FastAPI', 'REST APIs', 'OAuth'],
+  ['Docker', 'Kubernetes', 'GKE', 'Linux', 'Cloudflare Tunnel', 'Git', 'Reinforcement Learning', 'PPO', 'Next.js', 'React', 'Tailwind CSS', 'Flutter', 'ESP32'],
 ];

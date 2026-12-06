@@ -31,6 +31,12 @@ export type CaseStudy = {
   context: string[];
   approach?: string[];
   impact?: string[];
+  /**
+   * Override the default "What I did" / "What changed" headings. Used where
+   * the two lists describe different periods, so a reader cannot attribute
+   * one stint's figures to the other.
+   */
+  headings?: { approach?: string; impact?: string };
   links: { label: string; href: string }[];
 };
 
@@ -40,21 +46,36 @@ export const caseStudies: CaseStudy[] = [
     name: 'Volinor Defence and Technology',
     shortName: 'Volinor',
     tagline:
-      'Four months on the engineering side of a defence technology firm, working on the scaffolding around the code.',
-    role: 'Software Development Specialist',
-    period: 'May 2024 - Sep 2024',
+      'Two stints at a defence technology firm: a summer on the scaffolding around the code, then back two years later to write the backend of its website.',
+    /*
+     * Both roles, newest first. Updated 2026-12-06 from the CV (v3), which
+     * added the Jun 2026 internship; the 2024 role is unchanged below.
+     */
+    role: 'Full-Stack and Backend Developer Intern, previously Software Development Specialist',
+    period: 'May 2024 - Sep 2024, Jun 2026 - Present',
     location: 'Turkey',
     description:
-      'Case study: Software Development Specialist at Volinor Defence and Technology, documenting and coordinating five or more concurrent projects for a ten-person engineering team.',
+      'Case study: backend developer intern at Volinor Defence and Technology, writing around 90% of the Django backend for volinor.com, after a 2024 stint documenting and coordinating projects for a ten-person engineering team.',
     stack: [
+      'Django',
+      'Python',
+      'Google OAuth',
       'Technical documentation',
       'Requirement analysis',
-      'Workflow tooling',
       'Jira',
     ],
     context: [
-      'Volinor Defence and Technology is a defence technology firm in Turkey. I spent a summer on the engineering side, alongside a ten-person team running five or more software projects at once.',
-      'The work was less about shipping features than about the scaffolding around them: what gets written down, how tasks are tracked, and how a team that size stays aligned when several projects move in parallel.',
+      'Volinor Defence and Technology is a defence technology firm in Turkey. I first spent a summer there in 2024 on the engineering side, alongside a ten-person team running five or more software projects at once.',
+      'That first stint was less about shipping features than about the scaffolding around them: what gets written down, how tasks are tracked, and how a team that size stays aligned when several projects move in parallel.',
+      'In June 2026 I came back as a full-stack intern, moved into a backend-focused role, and continued remotely. This time the work was the code itself: the backend of volinor.com.',
+    ],
+    headings: { approach: 'Backend intern, 2026', impact: 'Specialist, 2024' },
+    /* The 2026 internship, verbatim from the CV (v3). */
+    approach: [
+      'Wrote around 90% of the backend for volinor.com in Django, first on-site and then remotely.',
+      'Separated model, view and service classes, keeping logic like admin approval checks out of the views.',
+      'Added Google OAuth login and email verification, with an admin-approved whitelist before access.',
+      'Built the admin panel with product management, a pending-member queue and sign-up email alerts.',
     ],
     /*
      * Verbatim from Berktan's CV. AI_MEMORY.md section 3 is explicit that the

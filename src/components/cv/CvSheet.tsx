@@ -174,11 +174,15 @@ export default function CvSheet() {
                   <p className="mt-1 font-mono text-xs text-ink-faint">
                     {role.company} · {role.location} · {role.period}
                   </p>
-                  <ul className="mt-4 space-y-2">
-                    {role.bullets.map((bullet) => (
-                      <Bullet key={bullet}>{bullet}</Bullet>
-                    ))}
-                  </ul>
+                  {/* Some roles are a single line on the CV; an empty list
+                      would still add its top margin. */}
+                  {role.bullets.length > 0 && (
+                    <ul className="mt-4 space-y-2">
+                      {role.bullets.map((bullet) => (
+                        <Bullet key={bullet}>{bullet}</Bullet>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ol>
@@ -192,19 +196,22 @@ export default function CvSheet() {
                     {project.name}
                   </h3>
                   <p className="mt-1 font-mono text-xs text-ink-faint">
+                    {project.context && <>{project.context} · </>}
                     {project.stack}
                   </p>
-                  <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-ink-dim">
-                    {project.blurb}
-                  </p>
-                  {project.repo && (
+                  <ul className="mt-3 space-y-2">
+                    {project.bullets.map((bullet) => (
+                      <Bullet key={bullet}>{bullet}</Bullet>
+                    ))}
+                  </ul>
+                  {project.link && (
                     <a
-                      href={project.repo}
+                      href={project.link.href}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group mt-2 inline-flex items-center gap-1.5 font-mono text-xs text-ink-faint transition-colors duration-[280ms] ease-out-strong hover:text-ink-dim"
                     >
-                      {project.repo.replace('https://', '')}
+                      {project.link.display}
                       <ArrowUpRight
                         className="h-3 w-3 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px motion-reduce:transform-none"
                         strokeWidth={1.5}
@@ -216,12 +223,21 @@ export default function CvSheet() {
             </ul>
           </Section>
 
+          <Section label="Achievements">
+            <ul className="space-y-2">
+              {cv.achievements.map((line) => (
+                <Bullet key={line}>{line}</Bullet>
+              ))}
+            </ul>
+          </Section>
+
           <Section label="Education">
             <h3 className="text-base font-medium tracking-tight text-ink">
               {cv.education.degree}
             </h3>
             <p className="mt-1 font-mono text-xs text-ink-faint">
-              {cv.education.university} · {cv.education.period}
+              {cv.education.university} · {cv.education.period} ·{' '}
+              {cv.education.grade}
             </p>
             <ul className="mt-4 space-y-2">
               {cv.education.lines.map((line) => (

@@ -77,21 +77,25 @@ export default function Hero() {
             </span>
           </motion.div>
 
-          <motion.p
+          {/* The name is the h1 and the slogan is a paragraph: the page's one
+              top-level heading should name who it is about, which is what a
+              crawler and a screen reader take the page to be. The visual
+              hierarchy is untouched; only the elements swapped. */}
+          <motion.h1
             {...fadeUp(base + 0.12)}
             className="mt-8 text-base sm:text-lg font-medium text-ink-dim"
           >
             Berktan Solmaz
-          </motion.p>
+          </motion.h1>
 
-          <motion.h1
+          <motion.p
             {...fadeUp(base + 0.24)}
             className="mt-4 text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tighter leading-[1.02] text-ink"
           >
             Refined software,
             <br />
             built with intent.
-          </motion.h1>
+          </motion.p>
 
           <motion.p
             {...fadeUp(base + 0.36)}
