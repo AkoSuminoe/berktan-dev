@@ -58,8 +58,12 @@ export const config = {
    * Skip the build output, the metadata files and anything that looks like a
    * static asset, so the middleware does not run once per request for every
    * image and chunk on the page.
+   *
+   * api/ is skipped too: the routes there do not need host rewriting, and
+   * running middleware makes Next buffer each POST body (up to 10 MB) before
+   * the route's own size cap gets a say.
    */
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|og/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|txt|xml|woff|woff2|ttf|jsdos)$).*)',
+    '/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|og/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|txt|xml|woff|woff2|ttf|jsdos)$).*)',
   ],
 };

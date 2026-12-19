@@ -50,14 +50,31 @@ const MAX_TRACKED_CLIENTS = 5000;
 
 const hits = new Map<string, number[]>();
 
+/*
+ * One IPv6 customer usually holds a whole /64, so keying on the full address
+ * would let a single attacker count as millions of clients. Collapse IPv6 to
+ * its /64 prefix; IPv4 stays as it is.
+ */
+function addressKey(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const fill = ip.includes('::')
+    ? new Array(Math.max(0, 8 - left.length - right.length)).fill('0')
+    : [];
+  const groups = left.concat(fill, right);
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
+
 function clientKey(request: Request): string {
   const cfIp = request.headers.get('cf-connecting-ip');
-  if (cfIp) return cfIp;
+  if (cfIp) return addressKey(cfIp.trim());
 
   // Direct hit, or a proxy that is not Cloudflare. Take the first entry only:
   // the rest of an x-forwarded-for chain is client-supplied.
   const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
+  if (forwarded) return addressKey(forwarded.split(',')[0].trim());
 
   return 'unknown';
 }
@@ -86,8 +103,15 @@ function isRateLimited(key: string): boolean {
     return true;
   }
 
-  // Under pressure, refuse to track anything new rather than let the map grow.
-  if (!hits.has(key) && hits.size >= MAX_TRACKED_CLIENTS) return true;
+  /*
+   * Under pressure, forget the oldest client rather than refuse every new
+   * one: refusing would let anyone who fills the map lock real visitors out.
+   * A Map iterates in insertion order, so its first key is the oldest.
+   */
+  if (!hits.has(key) && hits.size >= MAX_TRACKED_CLIENTS) {
+    const oldest = hits.keys().next().value;
+    if (oldest !== undefined) hits.delete(oldest);
+  }
 
   recent.push(now);
   hits.set(key, recent);
@@ -160,6 +184,39 @@ async function passesTurnstile(
   }
 }
 
+/*
+ * Reads the body but stops at MAX_BODY_BYTES, so an oversized POST is
+ * rejected without ever being held in memory whole. Returns null when the
+ * declared or actual size is over the cap.
+ */
+async function readCappedBody(request: Request): Promise<string | null> {
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return null;
+  if (!request.body) return '';
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  chunks.forEach((chunk) => {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  });
+  return new TextDecoder().decode(bytes);
+}
+
 function fail(error: string, status: number) {
   return NextResponse.json({ ok: false, error }, { status });
 }
@@ -194,8 +251,8 @@ export async function POST(request: Request) {
     return fail('rate_limited', 429);
   }
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return fail('too_large', 413);
+  const raw = await readCappedBody(request);
+  if (raw === null) return fail('too_large', 413);
 
   let parsed: unknown;
   try {
@@ -227,6 +284,8 @@ export async function POST(request: Request) {
   if (name.length < LIMITS.name.min || name.length > LIMITS.name.max) {
     return fail('invalid', 400);
   }
+  // The name ends up in the subject header: no line breaks or control bytes.
+  if (/[\u0000-\u001f\u007f]/.test(name)) return fail('invalid', 400);
   if (email.length > LIMITS.email.max || !EMAIL_PATTERN.test(email)) {
     return fail('invalid', 400);
   }

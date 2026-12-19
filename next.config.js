@@ -20,28 +20,40 @@ const nextConfig = {
     reactStrictMode: true,
     // Drops the X-Powered-By: Next.js banner from every response.
     poweredByHeader: false,
+    experimental: {
+        /*
+         * Next copies every request body the middleware sees, 10 MB by
+         * default. No page takes a body, so keep that copy small.
+         */
+        middlewareClientMaxBodySize: 16 * 1024
+    },
     images: {
         /*
          * This allowlist is the enforcement point for every next/image src.
          * Adding a host is a deliberate decision: the image optimizer fetches
          * whatever it is pointed at, from the origin, on the origin's network.
          */
+        /*
+         * Each entry is pinned to the paths the site actually uses. A bare
+         * hostname would let anyone make this origin fetch and transcode any
+         * file on that host, including user content that github.com redirects
+         * to.
+         */
         remotePatterns: [
             {
                 protocol: 'https',
-                hostname: 'avatars.githubusercontent.com'
+                hostname: 'avatars.githubusercontent.com',
+                pathname: '/u/**'
             },
             {
                 protocol: 'https',
-                hostname: 'github.com'
+                hostname: 'github.com',
+                pathname: '/AkoSuminoe.png'
             },
             {
                 protocol: 'https',
-                hostname: 'images.unsplash.com'
-            },
-            {
-                protocol: 'https',
-                hostname: 'i.scdn.co'
+                hostname: 'i.scdn.co',
+                pathname: '/image/**'
             }
         ],
         /*
