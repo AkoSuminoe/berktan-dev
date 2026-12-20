@@ -14,7 +14,7 @@ import Footer from '@/components/Footer';
  * scans a card and gets a download prompt has learned nothing about him. The
  * PDF is one press away on the page instead.
  *
- * Indexed on purpose, unlike /tokyo and /semester. "Berktan Solmaz CV" is a
+ * Indexed on purpose. "Berktan Solmaz CV" is a
  * query a recruiter actually types, and this is the page that should answer it.
  */
 

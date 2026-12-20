@@ -12,9 +12,7 @@ type IndexableRoute = {
 };
 
 /*
- * Every indexable route. /tokyo and /semester are absent on purpose: both are
- * noindex and personal, see the note in robots.ts about why they are still
- * crawlable.
+ * Every indexable route.
  */
 const STATIC_ROUTES: IndexableRoute[] = [
   { path: '/', priority: 1, changeFrequency: 'weekly' },

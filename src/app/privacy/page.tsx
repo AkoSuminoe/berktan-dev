@@ -69,7 +69,7 @@ const SECTIONS: Section[] = [
     body: [
       'The project list is fetched from the GitHub API and the now-playing widget from the Spotify API. Both calls are made by the server using my own credentials, not by your browser, so neither service sees your visit or receives anything about you.',
       'Fonts are served from this domain rather than from a font CDN, so loading the page does not announce you to a third party.',
-      'The DOOM easter egg is the one exception, and only if you choose to start it: it loads an emulator script from js-dos.com, which means that request comes from your browser. Nothing loads unless you click.',
+      'The DOOM easter egg follows the same rule: the emulator and the game are served from this domain, not from js-dos.com, and nothing loads unless you choose to start it.',
     ],
   },
   {

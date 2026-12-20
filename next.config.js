@@ -76,6 +76,14 @@ const nextConfig = {
                         value: 'camera=(), microphone=(), geolocation=(), payment=()'
                     }
                 ]
+            },
+            {
+                /* Pinned js-dos runtime. The version is in the path, so a
+                 * file at a given URL never changes and can be cached for good. */
+                source: '/js-dos/:path*',
+                headers: [
+                    { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }
+                ]
             }
         ];
     }

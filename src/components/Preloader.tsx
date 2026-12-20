@@ -29,7 +29,7 @@ export default function Preloader() {
   const [phase, setPhase] = useState<Phase>('holding');
   const reduce = useReducedMotion();
   const pathname = usePathname();
-  // The veil belongs to the homepage; /tokyo has its own
+  // The veil belongs to the homepage only
   const isHome = pathname === '/';
 
   useEffect(() => {

@@ -64,6 +64,6 @@ export const config = {
    * the route's own size cap gets a say.
    */
   matcher: [
-    '/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|og/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|txt|xml|woff|woff2|ttf|jsdos)$).*)',
+    '/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|og/|js-dos/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|txt|xml|woff|woff2|ttf|jsdos)$).*)',
   ],
 };

@@ -5,8 +5,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Gamepad2, X } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 
-const JSDOS_JS = 'https://v8.js-dos.com/latest/js-dos.js';
-const JSDOS_CSS = 'https://v8.js-dos.com/latest/js-dos.css';
+/*
+ * js-dos is pinned and self-hosted (public/js-dos/8.5.4, provenance and
+ * hashes in SOURCE.txt there). The CDN only publishes a moving `latest`, so
+ * loading from it meant whatever was uploaded there ran on this origin
+ * unreviewed. `pathPrefix` keeps the emulator workers and WASM same-origin
+ * too; without it js-dos fetches them from v8.js-dos.com/latest regardless.
+ * The integrity values are a second check on the two entry files: a changed
+ * file is refused by the browser rather than executed.
+ */
+const JSDOS_BASE = '/js-dos/8.5.4/';
+const JSDOS_JS = `${JSDOS_BASE}js-dos.js`;
+const JSDOS_JS_SRI =
+  'sha384-grf1+bjul1v7Lq5bgBfgalz8R4/pQ+kfVWhPNxID8IPjcfhw9Y3J8orxbNg8z+qm';
+const JSDOS_CSS = `${JSDOS_BASE}js-dos.css`;
+const JSDOS_CSS_SRI =
+  'sha384-Nqtz7DRVQ5aSpm4BYwp2cSB2Zx6Ub0HlwBNEN5XHPTP/2U4IKIQZe8s3ynQBfqFt';
+const JSDOS_EMULATORS = `${JSDOS_BASE}emulators/`;
 /* Self-hosted: cdn.dos.zone sends no CORS headers, so the bundle (DOOM
  * shareware, freely redistributable) lives in /public and is served
  * same-origin. It only downloads when the player boots. */
@@ -39,10 +54,14 @@ function loadJsDos(): Promise<void> {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = JSDOS_CSS;
+    css.integrity = JSDOS_CSS_SRI;
+    css.crossOrigin = 'anonymous';
     document.head.appendChild(css);
 
     const script = document.createElement('script');
     script.src = JSDOS_JS;
+    script.integrity = JSDOS_JS_SRI;
+    script.crossOrigin = 'anonymous';
     script.async = true;
     script.onload = () => resolve();
     script.onerror = () => {
@@ -93,6 +112,7 @@ export default function DoomCard() {
         if (cancelled || !mountEl || !window.Dos) return;
         playerRef.current = window.Dos(mountEl, {
           url: DOOM_BUNDLE,
+          pathPrefix: JSDOS_EMULATORS,
           autoStart: true,
           kiosk: true,
           imageRendering: 'pixelated',

@@ -12,7 +12,7 @@ const BAR_COUNT = 4;
  * Spotify's brand green. This is the site's one sanctioned second accent and
  * it appears ONLY while a track is genuinely playing, where it carries
  * live-state meaning rather than decoration. The "last played" state is
- * neutral on purpose, same reasoning as /tokyo's route-scoped red-to-blue.
+ * neutral on purpose.
  */
 const SPOTIFY_GREEN = '#1DB954';
 

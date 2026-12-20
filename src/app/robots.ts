@@ -2,12 +2,9 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 
 /*
- * /tokyo is deliberately NOT disallowed here even though it must stay out of
- * the index. Disallow blocks crawling, and a crawler that never fetches the
- * page never sees the `noindex` it carries in its metadata, which means an
- * inbound link can still put a bare URL in the results with no way to remove
- * it. Allowing the crawl is what lets the noindex actually work. The route is
- * simply left out of the sitemap.
+ * Never disallow a page that has to stay out of the index: a crawler that
+ * never fetches it never sees its `noindex`, so an inbound link can still put
+ * a bare URL in the results. Leave it crawlable and out of the sitemap.
  *
  * /api/ is disallowed because it serves JSON that has nothing to rank and no
  * noindex header of its own.

@@ -23,11 +23,39 @@ const reply = (payload: NowPlayingPayload) =>
     headers: { 'Cache-Control': 'no-store, max-age=0' },
   });
 
-async function getAccessToken(
+/*
+ * Access-token cache. Spotify access tokens live for an hour (`expires_in`,
+ * normally 3600s), but every visitor polls this route every 10s, so minting a
+ * fresh token per request would hit the accounts endpoint thousands of times
+ * an hour for no reason. One token is cached in module memory, which is safe
+ * here because the site is one persistent `next start` process (the same
+ * invariant the contact rate limiter relies on).
+ *
+ * - Refreshed EXPIRY_MARGIN_MS before Spotify's stated expiry, so a token is
+ *   never sent in its final seconds and rejected mid-flight.
+ * - Concurrent requests during a refresh share one in-flight promise rather
+ *   than each starting their own refresh (no thundering herd on expiry).
+ * - A 401 from the player API drops the cached token, so a token revoked
+ *   early recovers on the next poll instead of failing for up to an hour.
+ * - A failed refresh is not cached; the next poll simply tries again.
+ * - The cache is keyed to the credentials, so rotating them in the env takes
+ *   effect on restart without serving a token minted for the old app.
+ */
+const EXPIRY_MARGIN_MS = 60_000;
+const DEFAULT_EXPIRES_IN_S = 3600;
+
+type CachedToken = { value: string; expiresAt: number; key: string };
+
+let cachedToken: CachedToken | null = null;
+let inflight: { key: string; promise: Promise<CachedToken | null> } | null =
+  null;
+
+async function requestAccessToken(
   clientId: string,
   clientSecret: string,
-  refreshToken: string
-): Promise<string | null> {
+  refreshToken: string,
+  key: string
+): Promise<CachedToken | null> {
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
   const res = await fetch(TOKEN_ENDPOINT, {
@@ -44,8 +72,64 @@ async function getAccessToken(
   });
 
   if (!res.ok) return null;
-  const json = (await res.json()) as { access_token?: string };
-  return json.access_token ?? null;
+  const json = (await res.json()) as {
+    access_token?: string;
+    expires_in?: number;
+  };
+  if (!json.access_token) return null;
+
+  const lifetimeS =
+    typeof json.expires_in === 'number' && json.expires_in > 0
+      ? json.expires_in
+      : DEFAULT_EXPIRES_IN_S;
+
+  return {
+    value: json.access_token,
+    // Never let the margin push the expiry into the past for a short-lived token.
+    expiresAt: Date.now() + Math.max(lifetimeS * 1000 - EXPIRY_MARGIN_MS, 0),
+    key,
+  };
+}
+
+async function getAccessToken(
+  clientId: string,
+  clientSecret: string,
+  refreshToken: string
+): Promise<string | null> {
+  const key = `${clientId}:${refreshToken}`;
+
+  if (
+    cachedToken &&
+    cachedToken.key === key &&
+    Date.now() < cachedToken.expiresAt
+  ) {
+    return cachedToken.value;
+  }
+
+  if (!inflight || inflight.key !== key) {
+    const promise = requestAccessToken(
+      clientId,
+      clientSecret,
+      refreshToken,
+      key
+    )
+      .then((token) => {
+        if (token) cachedToken = token;
+        return token;
+      })
+      .finally(() => {
+        if (inflight?.promise === promise) inflight = null;
+      });
+    inflight = { key, promise };
+  }
+
+  const token = await inflight.promise;
+  return token?.value ?? null;
+}
+
+/* Called when Spotify rejects the token, so the next poll mints a new one. */
+function invalidateAccessToken(value: string) {
+  if (cachedToken?.value === value) cachedToken = null;
 }
 
 export async function GET() {
@@ -72,6 +156,11 @@ export async function GET() {
       headers,
       cache: 'no-store',
     });
+
+    if (current.status === 401) {
+      invalidateAccessToken(accessToken);
+      return reply({ status: 'idle' });
+    }
 
     // 204 means the player is closed; anything non-OK falls through the same way
     if (current.ok && current.status !== 204) {
@@ -112,6 +201,8 @@ export async function GET() {
       headers,
       cache: 'no-store',
     });
+
+    if (recent.status === 401) invalidateAccessToken(accessToken);
 
     if (recent.ok) {
       const data = (await recent.json()) as {

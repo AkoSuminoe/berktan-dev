@@ -257,7 +257,7 @@ export default function SubtitleDemo() {
   /*
    * clip-path, never width. Animating width is a layout and a paint on every
    * frame and is on the hard-ban list; a clip reveal composites. Same
-   * construction as the Tokyo progress strip, including the spring constants:
+   * construction as the other progress bars on the site, same spring constants:
    * damping / (2 * sqrt(stiffness)) = 30 / (2 * sqrt(220)) = 1.01, critically
    * damped, so the bar never overshoots a value it then has to walk back.
    */
