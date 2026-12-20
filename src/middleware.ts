@@ -18,6 +18,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const WHISPER_HOST = 'whisper.berktan.dev';
 const WHISPER_ORIGIN = `https://${WHISPER_HOST}`;
+const APEX_HOST = 'berktan.dev';
 
 export function middleware(request: NextRequest) {
   // The Host header is what the tunnel forwards; nextUrl.hostname is not
@@ -45,8 +46,16 @@ export function middleware(request: NextRequest) {
     );
   }
 
-  // The demo has one home, and it is the subdomain.
-  if (pathname === '/whisper' || pathname.startsWith('/whisper/')) {
+  /*
+   * The demo has one home, and it is the subdomain. Only on the public apex:
+   * the rewrite above comes back through here as an internal request whose
+   * host is the origin (localhost), and redirecting that one sent
+   * whisper.berktan.dev/ to itself in a 308 loop.
+   */
+  if (
+    host === APEX_HOST &&
+    (pathname === '/whisper' || pathname.startsWith('/whisper/'))
+  ) {
     return NextResponse.redirect(new URL('/', WHISPER_ORIGIN), 308);
   }
 
