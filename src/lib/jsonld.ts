@@ -59,9 +59,10 @@ export function jsonLdScript(data: JsonLdGraph): string {
  * - `Review` / `AggregateRating`: self-issued ratings on your own page are
  *   exactly what Google's spam policy targets.
  *
- * `worksFor` is Volinor, confirmed by the CV (v3, 2026-12-06): a current
- * internship. The old freelance entry that kept it out was removed from the
- * site the same day.
+ * `worksFor` is the University of Westminster, his current paid role
+ * (Student Researcher, Nov 2026 to present, CV v4). It was Volinor until the
+ * internship ended in December 2026; a stale employer here is the first thing
+ * a recruiter's search card would show wrong.
  *
  * `alternateName` carries "Yasin Berktan Solmaz", the name on the CV, the PDF
  * and LinkedIn. Without it the site and those profiles read as two people.
@@ -103,9 +104,9 @@ export function buildProfilePageGraph(): JsonLdGraph {
         },
       },
       worksFor: {
-        '@type': 'Organization',
-        name: 'Volinor Defence and Technology',
-        url: 'https://volinor.com',
+        '@type': 'CollegeOrUniversity',
+        name: 'University of Westminster',
+        sameAs: 'https://www.westminster.ac.uk/',
       },
       affiliation: {
         '@type': 'CollegeOrUniversity',
@@ -147,13 +148,14 @@ export function buildCvPersonGraph(): JsonLdGraph {
     alternateName: cv.name,
     url: SITE_URL,
     description: cv.summary,
-    knowsAbout: cv.skills.flatMap((group) => group.items),
+    knowsAbout: cv.skills.flatMap((group) => group.skills.map((skill) => skill.label)),
     affiliation: {
       '@type': 'CollegeOrUniversity',
       name: 'University of Westminster',
       sameAs: 'https://www.westminster.ac.uk/',
     },
-    sameAs: cv.links.map((link) => link.href),
+    // Profiles only: berktan.dev is `url`, not a reference page about him.
+    sameAs: cv.links.filter((link) => link.label !== 'Website').map((link) => link.href),
     subjectOf: {
       '@type': 'DigitalDocument',
       name: `CV of ${cv.name}`,

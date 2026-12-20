@@ -8,7 +8,7 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import Link from 'next/link';
-import { ArrowUpRight, FileText } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { siteConfig } from '@/lib/site-config';
 
 const ease: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -122,27 +122,34 @@ export default function Hero() {
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
               </span>
             </Link>
-            <a
-              href="#contact"
-              className="group inline-flex items-center gap-3 rounded-full bg-white/[0.045] py-2 pl-6 pr-2 text-sm font-medium text-ink shadow-[inset_0_1px_0_0_rgba(255,255,255,0.09),inset_0_0_0_1px_rgba(255,255,255,0.05)] transition-[transform,box-shadow] duration-[280ms] ease-out-strong hover:scale-[1.025] hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16),inset_0_0_0_1px_rgba(255,255,255,0.1)] active:scale-[0.975] active:duration-[120ms]"
-            >
-              Get in touch
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
-                <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-              </span>
-            </a>
-            {/* Points at the /cv route, not the file, so this stays a
-                same-tab navigation: no target="_blank", which on an internal
-                page leaves an orphan tab behind for no reason. */}
+            {/*
+              Secondary pill: the CV, because for the audience this site is
+              for (graduate recruiters) it is the next question after the
+              work. Points at the /cv route, not the file, so it stays a
+              same-tab navigation and never starts a download. Contact is
+              still one press away here and from the dock.
+            */}
             {siteConfig.cvUrl && (
               <Link
                 href={siteConfig.cvUrl}
-                className="group inline-flex items-center gap-2 text-sm font-medium text-ink-dim transition-colors duration-[280ms] ease-out-strong hover:text-ink"
+                className="group inline-flex items-center gap-3 rounded-full bg-white/[0.045] py-2 pl-6 pr-2 text-sm font-medium text-ink shadow-[inset_0_1px_0_0_rgba(255,255,255,0.09),inset_0_0_0_1px_rgba(255,255,255,0.05)] transition-[transform,box-shadow] duration-[280ms] ease-out-strong hover:scale-[1.025] hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16),inset_0_0_0_1px_rgba(255,255,255,0.1)] active:scale-[0.975] active:duration-[120ms]"
               >
-                <FileText className="h-4 w-4" strokeWidth={1.5} />
-                View CV
+                Read the CV
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
+                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+                </span>
               </Link>
             )}
+            <a
+              href="#contact"
+              className="group inline-flex items-center gap-2 text-sm font-medium text-ink-dim transition-colors duration-[280ms] ease-out-strong hover:text-ink"
+            >
+              Get in touch
+              <ArrowUpRight
+                className="h-4 w-4 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px"
+                strokeWidth={1.5}
+              />
+            </a>
           </motion.div>
         </div>
       </motion.div>

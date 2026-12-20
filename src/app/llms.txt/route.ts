@@ -19,7 +19,7 @@ function absolute(path: string): string {
 }
 
 export function GET() {
-  const current = cv.experience.filter((role) => role.current);
+  const current = cv.experience.filter((role) => role.end === null);
 
   const lines = [
     `# ${siteConfig.fullName} (${cv.name})`,
@@ -33,7 +33,7 @@ export function GET() {
     ...current.map((role) => `- ${role.role}, ${role.company} (${role.period})`),
     '',
     '## Skills',
-    ...cv.skills.map((group) => `- ${group.label}: ${group.items.join(', ')}`),
+    ...cv.skills.map((group) => `- ${group.label}: ${group.skills.map((s) => s.label).join(', ')}`),
     '',
     '## Pages',
     `- [CV](${absolute('/cv')}): the full CV as a page`,

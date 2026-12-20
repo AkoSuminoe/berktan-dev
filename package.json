@@ -7,7 +7,8 @@
         "build": "next build",
         "start": "next start",
         "lint": "next lint",
-        "og": "node scripts/generate-og.mjs"
+        "og": "node scripts/generate-og.mjs",
+        "cv:pdf": "node scripts/generate-cv-pdf.mjs"
     },
     "dependencies": {
         "@radix-ui/react-slot": "^1.3.3",

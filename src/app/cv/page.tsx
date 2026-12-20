@@ -23,7 +23,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'Yasin Berktan Solmaz | CV',
   absoluteTitle: true,
   description:
-    'CV of Yasin Berktan Solmaz, a final year BEng Software Engineering student in London graduating in 2027. Backend and cloud work with Python, Django, FastAPI, Docker and Kubernetes. Readable here, downloadable as a PDF.',
+    'CV of Yasin Berktan Solmaz, a final year BEng Software Engineering student in London graduating in 2027. Backend and cloud work with Python, Django, FastAPI, Docker and Kubernetes, with links to the evidence. Readable here, downloadable as a one-page PDF.',
   path: '/cv',
   ogType: 'profile',
 });
@@ -39,14 +39,19 @@ export default function CvPage() {
       <JsonLd data={buildBreadcrumbGraph(CRUMBS)} />
       <JsonLd data={buildCvPersonGraph()} />
 
-      <section className="pb-24 pt-28 sm:pt-36">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6">
+      {/*
+        max-w-6xl puts the content edge on the xl column guides drawn in the
+        root layout. Bottom padding clears the fixed dock plus the iOS home
+        indicator, so the last line is never read through glass.
+      */}
+      <section className="pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-14 sm:pt-24 lg:pt-32">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="cv-actions">
             <Breadcrumbs
               items={[{ label: 'Home', href: '/' }, { label: 'CV' }]}
             />
           </div>
-          <div className="mt-8">
+          <div className="mt-6 sm:mt-8">
             <CvSheet />
           </div>
         </div>

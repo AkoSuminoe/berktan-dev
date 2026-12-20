@@ -8,8 +8,13 @@ import Preloader from '@/components/Preloader';
 import NowPlaying from '@/components/NowPlaying';
 import Analytics from '@/components/Analytics';
 import MobileContactFab from '@/components/MobileContactFab';
+import RouteGate from '@/components/RouteGate';
 import { siteConfig } from '@/lib/site-config';
 import { buildMetadata, DEFAULT_TITLE, SITE_URL } from '@/lib/seo';
+
+/* Routes that are documents: no Spotify pill, no floating contact button.
+   The dock stays, because on a subpage it is the only navigation. */
+const DOCUMENT_ROUTES = ['/cv'] as const;
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const geistMono = Geist_Mono({
@@ -71,10 +76,14 @@ export default function RootLayout({
         <SpotlightCursor />
         <Providers>
           <Preloader />
-          <NowPlaying />
+          <RouteGate hideOn={DOCUMENT_ROUTES}>
+            <NowPlaying />
+          </RouteGate>
           <main className="relative z-10">{children}</main>
           <FloatingDock />
-          <MobileContactFab />
+          <RouteGate hideOn={DOCUMENT_ROUTES}>
+            <MobileContactFab />
+          </RouteGate>
         </Providers>
         <Analytics />
       </body>

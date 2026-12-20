@@ -10,6 +10,7 @@ import { SocialIconRow } from '@/components/SocialLinks';
  */
 const NAV = [
   { label: 'Work', href: '/work' },
+  { label: 'CV', href: '/cv' },
   { label: 'Contact', href: '/#contact' },
   { label: 'Privacy', href: '/privacy' },
 ];
@@ -23,7 +24,7 @@ const NAV = [
 export default function Footer({ origin = '' }: { origin?: string }) {
   return (
     <footer className="shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pt-12 pb-28 sm:flex-row sm:pb-12 sm:justify-between sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pt-12 pb-28 sm:flex-row sm:justify-between sm:px-6">
         <p className="order-3 text-sm text-ink-faint sm:order-1">
           © {new Date().getFullYear()} {siteConfig.fullName} · London
         </p>
@@ -36,7 +37,7 @@ export default function Footer({ origin = '' }: { origin?: string }) {
             <Link
               key={item.label}
               href={`${origin}${item.href}`}
-              className="text-sm text-ink-faint transition-colors duration-[280ms] ease-out-strong hover:text-ink"
+              className="text-sm text-ink-dim transition-colors duration-[280ms] ease-out-strong hover:text-ink"
             >
               {item.label}
             </Link>

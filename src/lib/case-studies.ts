@@ -49,10 +49,11 @@ export const caseStudies: CaseStudy[] = [
       'Two stints at a defence technology firm: a summer on the scaffolding around the code, then back two years later to write the backend of its website.',
     /*
      * Both roles, newest first. Updated 2026-12-06 from the CV (v3), which
-     * added the Jun 2026 internship; the 2024 role is unchanged below.
+     * added the Jun 2026 internship; the 2024 role is unchanged below. The
+     * internship ended in Dec 2026 (CV v4, 2026-12-20).
      */
     role: 'Full-Stack and Backend Developer Intern, previously Software Development Specialist',
-    period: 'May 2024 - Sep 2024, Jun 2026 - Present',
+    period: 'May 2024 - Sep 2024, Jun 2026 - Dec 2026',
     location: 'Turkey',
     description:
       'Case study: backend developer intern at Volinor Defence and Technology, writing around 90% of the Django backend for volinor.com, after a 2024 stint documenting and coordinating projects for a ten-person engineering team.',

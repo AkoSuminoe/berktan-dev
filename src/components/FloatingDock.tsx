@@ -11,7 +11,7 @@ import {
   useReducedMotion,
   useSpring,
 } from 'framer-motion';
-import { Home, User, Briefcase, Code2, FolderGit2, Mail } from 'lucide-react';
+import { Home, User, Briefcase, Code2, FolderGit2, FileText, Mail } from 'lucide-react';
 import MagneticDockItem, { type DockItem } from '@/components/MagneticDockItem';
 import { useApexOrigin } from '@/hooks/useApexOrigin';
 
@@ -22,6 +22,13 @@ const dockItems: DockItem[] = [
   { href: '/#experience', icon: Briefcase, label: 'Experience' },
   { href: '/#skills', icon: Code2, label: 'Stack' },
   { href: '/#projects', icon: FolderGit2, label: 'Work' },
+  /*
+   * The CV, added 2026-12-20 so it is reachable from anywhere once the hero
+   * has scrolled away. Seven items is 302px wide, which still clears a 320px
+   * screen; the magnetic constants (42px pitch, 110px radius) are untouched,
+   * because centres are measured, not derived from the item count.
+   */
+  { href: '/cv', icon: FileText, label: 'CV' },
   { href: '/#contact', icon: Mail, label: 'Contact' },
 ];
 

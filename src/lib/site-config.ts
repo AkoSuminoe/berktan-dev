@@ -6,8 +6,8 @@ export const siteConfig = {
   title: 'Graduate Software Engineer',
   /** Canonical origin. Everything that builds an absolute URL reads this. */
   url: 'https://berktan.dev',
-  /* From the CV (v3, 2026-12-06), which is the source for every fact here. */
-  bio: "I'm a final year BEng Software Engineering student at the University of Westminster in London, graduating in 2027, focused on backend and cloud infrastructure. I build Django backends as an intern at Volinor Defence and Technology, my final year project is an energy-aware reinforcement learning autoscaler on Kubernetes, and I run this site on my own home server.",
+  /* From the CV (v4, 2026-12-20), which is the source for every fact here. */
+  bio: "I'm a final year BEng Software Engineering student at the University of Westminster in London, graduating in 2027, focused on backend and cloud infrastructure. I wrote around 90% of the Django backend for volinor.com as an intern at Volinor Defence and Technology, my final year project is an energy-aware reinforcement learning autoscaler on Kubernetes, and I run this site on my own home server.",
   email: 'hi@berktan.dev',
   location: 'London, UK',
   /** Central London, for the location widget and the Person schema. */
@@ -88,7 +88,8 @@ export type EducationItem = {
 };
 
 /*
- * Brought in line with the CV (v3, 2026-12-06) on Berktan's decision. The
+ * Brought in line with the CV (v3, 2026-12-06; v4 2026-12-20 ended the
+ * Volinor internship in Dec 2026 and added the Swift line) on Berktan's decision. The
  * "Freelance Full Stack Developer, 2023 - Present" entry that used to sit here
  * was never on any CV and has been removed; do not bring it back without him.
  */
@@ -97,7 +98,7 @@ export const experience: ExperienceItem[] = [
     id: 'volinor-backend',
     role: 'Full-Stack and Backend Developer Intern',
     company: 'Volinor Defence and Technology',
-    period: 'Jun 2026 - Present',
+    period: 'Jun 2026 - Dec 2026',
     location: 'Turkey',
     // Featured because volinor.com, the slab's outbound link, is this role's work.
     featured: true,
@@ -110,6 +111,7 @@ export const experience: ExperienceItem[] = [
       'Separated model, view and service classes, keeping logic like admin approval checks out of the views.',
       'Added Google OAuth login and email verification, with an admin-approved whitelist before access.',
       'Built the admin panel with product management, a pending-member queue and sign-up email alerts.',
+      'Built an iOS app in Swift, and the BLE data pipeline for AimTrace, a Flutter IMU tracking app.',
     ],
   },
   {
@@ -147,6 +149,6 @@ export const education: EducationItem[] = [
  * this as a claim.
  */
 export const skills = [
-  ['Python', 'Java', 'SQL', 'TypeScript', 'JavaScript', 'C#', 'Dart', 'Django', 'Django REST Framework', 'FastAPI', 'REST APIs', 'OAuth'],
+  ['Python', 'Java', 'SQL', 'TypeScript', 'JavaScript', 'Swift', 'C#', 'Dart', 'Django', 'Django REST Framework', 'FastAPI', 'REST APIs', 'OAuth'],
   ['Docker', 'Kubernetes', 'GKE', 'Linux', 'Cloudflare Tunnel', 'Git', 'Reinforcement Learning', 'PPO', 'Next.js', 'React', 'Tailwind CSS', 'Flutter', 'ESP32'],
 ];
