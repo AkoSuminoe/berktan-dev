@@ -23,10 +23,8 @@ export default function AimTrace() {
   const [paused, setPaused] = useState(false);
   const [range] = useState(
     () =>
-      new Range((_, all) => {
-        setShots(all);
-        setPaused(false);
-      })
+      // Called when the shot has reached the phone, not when it is fired.
+      new Range((_, all) => setShots(all))
   );
   useEffect(() => {
     if (live) setShots([]);
@@ -36,17 +34,20 @@ export default function AimTrace() {
   const shot = shots[shots.length - 1];
   return (
     <div>
-      <SceneFrame
-        still={stills.aimtrace}
-        tall={stills.aimtraceTall}
-        alt="A gloved hand aims a pistol at a paper target. A small sensor under the barrel sends the movement to a phone, which draws the path of the aim and the angle of the hand."
-        sizes="(min-width: 1152px) 1104px, 100vw"
-        className="aim-view aspect-[5/7] w-full sm:aspect-[2/1]"
-        media="all"
-        onLive={setLive}
-      >
-        {(scene) => <AimTraceCanvas range={range} {...scene} />}
-      </SceneFrame>
+      {/* Pressing the scene also ends a pause. */}
+      <div onClick={() => setPaused(range.paused)}>
+        <SceneFrame
+          still={stills.aimtrace}
+          tall={stills.aimtraceTall}
+          alt="A gloved hand aims a pistol at a paper target. A small sensor under the barrel sends the movement to a phone, which draws the path of the aim and the angle of the hand."
+          sizes="(min-width: 1152px) 1104px, 100vw"
+          className="aim-view aspect-[5/7] w-full sm:aspect-[2/1]"
+          media="all"
+          onLive={setLive}
+        >
+          {(scene) => <AimTraceCanvas range={range} {...scene} />}
+        </SceneFrame>
+      </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
         <div>

@@ -28,14 +28,15 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import Stage, { Studio, useModel, type Softbox } from '@/components/three/Stage';
 import type { SceneProps } from '@/components/three/SceneFrame';
-import { FLIGHT, type Range } from './range';
-import { draw, SCREEN, type Tilt } from './screen';
+import { FLIGHT, type Range, type Shot } from './range';
+import { draw, SCREEN } from './screen';
+import { Feed, HIT, TRAVEL } from './feed';
 import { RING } from './recording';
 
 /*
  * A shot, and what the sensor under the barrel makes of it. The hand aims, the
  * pistol fires, time slows down while the bullet is on its way, and meanwhile
- * the movement goes over the air to the phone, which draws it.
+ * the movement runs to the phone as a line, which goes on across its screen.
  * One unit is a decimetre. The barrel points along x, at the paper.
  */
 const LIGHTS: Softbox[] = [
@@ -52,10 +53,15 @@ const MUZZLE = new Vector3(1.1, 0.15, 0);
 const SENSOR = new Vector3(0.7, -0.33, 0.1);
 /** The hand turns around the forearm, not around the pistol. */
 const PIVOT = new Vector3(-2.3, -0.95, 0);
+/** Where the line meets the phone: its left edge, level with the strip. */
+const EDGE = { x: 0.37, y: -0.47 };
 const TRAIL = 70;
-const PACKETS = 30;
+/** Points along the line in the air, and its cross-section in pixels. */
+const LINE = 200;
+const ACROSS = [-3.6, -0.9, 0.9, 3.6];
 
 type Props = { range: Range };
+type Notes = { sensor: RefObject<HTMLDivElement | null>; line: RefObject<HTMLDivElement | null> };
 
 /** The sheet: plain rings, numbered like any practice target. */
 function sheet() {
@@ -133,7 +139,7 @@ const burst = () =>
     }
   });
 
-const v = { a: new Vector3(), b: new Vector3(), c: new Vector3(), muzzle: new Vector3(), sensor: new Vector3(), phone: new Vector3(), hit: new Vector3() };
+const v = { a: new Vector3(), b: new Vector3(), c: new Vector3(), muzzle: new Vector3(), sensor: new Vector3(), phone: new Vector3(), hit: new Vector3(), up: new Vector3(), along: new Vector3(), view: new Vector3(), side: new Vector3() };
 const turn = new Euler(0, 0, 0, 'YZX');
 const quat = new Quaternion();
 const mat = new Matrix4();
@@ -142,7 +148,7 @@ const ease = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-function Scene({ range }: Props) {
+function Scene({ range, sensor, line }: Props & Notes) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
   const gl = useThree((s) => s.gl);
@@ -152,8 +158,6 @@ function Scene({ range }: Props) {
   const holes = useRef<InstancedMesh>(null);
   const rims = useRef<InstancedMesh>(null);
   const ripple = useRef<Mesh>(null);
-  const packets = useRef<InstancedMesh>(null);
-  const waves = useRef<Group>(null);
   const flash = useRef<Sprite>(null);
   const glare = useRef<Sprite>(null);
   const light = useRef<PointLight>(null);
@@ -162,7 +166,8 @@ function Scene({ range }: Props) {
   const shell = useRef<Mesh>(null);
   const halo = useRef<Sprite>(null);
   const kick = useRef({ up: 0, upV: 0, back: 0, backV: 0, sway: 0, swayV: 0 });
-  const now = useRef({ last: 99, sent: 0, screen: 0, holes: 0, spin: 1, shake: 0, shakeV: 0, hum: 0, px: 0, py: 0 });
+  const now = useRef({ last: 99, screen: 0, landed: 0, sheet: [] as Shot[], spin: 1, shake: 0, shakeV: 0, px: 0, py: 0, lean: 0, quiet: 0, move: 0, jolt: 0, hit: 0, read: 0, pitch: 0, yaw: 0, shown: null as Shot | null });
+  const feed = useMemo(() => new Feed(), []);
 
   const made = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -178,6 +183,18 @@ function Scene({ range }: Props) {
     const index: number[] = [];
     for (let i = 0; i < TRAIL - 1; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     trail.setIndex(index);
+    // The line in the air: soft edges around a thin core.
+    const air = new BufferGeometry();
+    air.setAttribute('position', new BufferAttribute(new Float32Array(LINE * ACROSS.length * 3), 3));
+    air.setAttribute('color', new BufferAttribute(new Float32Array(LINE * ACROSS.length * 4), 4));
+    const faces: number[] = [];
+    for (let i = 0; i < LINE - 1; i++)
+      for (let j = 0; j < ACROSS.length - 1; j++) {
+        const a = i * ACROSS.length + j;
+        const b = a + ACROSS.length;
+        faces.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    air.setIndex(faces);
     // The lane: two edges and a mark every decimetre, gone at both ends.
     const lane = new BufferGeometry();
     const p: number[] = [];
@@ -204,6 +221,7 @@ function Scene({ range }: Props) {
       soft: soft(),
       burst: burst(),
       trail,
+      air,
       lane,
       paper: new RoundedBoxGeometry(0.018, 170 * MM, 170 * MM, 2, 0.006),
       shell: new CylinderGeometry(0.045, 0.045, 0.19, 18),
@@ -222,7 +240,7 @@ function Scene({ range }: Props) {
   useEffect(
     () => () => {
       for (const t of [made.screen, made.map, made.soft, made.burst]) t.dispose();
-      for (const g of [made.trail, made.lane, made.paper, made.shell]) g.dispose();
+      for (const g of [made.trail, made.air, made.lane, made.paper, made.shell]) g.dispose();
       (parts.screen.material as MeshBasicMaterial).dispose();
     },
     [made, parts]
@@ -272,19 +290,23 @@ function Scene({ range }: Props) {
       k.upV += 5.2;
       k.backV += 5.5;
       k.swayV += range.shots.length % 2 ? 0.9 : -0.6;
-      n.hum = 1;
     }
     // Recoil: up and back, then home without wobbling about.
-    k.upV += (-150 * k.up - 17 * k.upV) * dt;
-    k.up += k.upV * dt;
-    k.backV += (-420 * k.back - 34 * k.backV) * dt;
-    k.back += k.backV * dt;
-    k.swayV += (-150 * k.sway - 17 * k.swayV) * dt;
-    k.sway += k.swayV * dt;
+    // In small steps, so it is the same curve at any frame rate.
+    for (let left = dt; left > 0; left -= 1 / 240) {
+      const h = Math.min(left, 1 / 240);
+      k.upV += (-150 * k.up - 17 * k.upV) * h;
+      k.up += k.upV * h;
+      k.backV += (-420 * k.back - 34 * k.backV) * h;
+      k.back += k.backV * h;
+      k.swayV += (-150 * k.sway - 17 * k.swayV) * h;
+      k.sway += k.swayV * h;
+    }
 
     // --- Camera, by the shape of the box
     const narrow = 1 - ease((size.width / size.height - 1) / 0.8);
-    const lean = real < 2 ? ease(real / 0.5) * (1 - ease((real - 0.7) / 1.1)) : 0;
+    n.lean = MathUtils.damp(n.lean, real < 0.9 ? 1 : 0, real < 0.9 ? 4 : 2.4, frame);
+    const lean = n.lean;
     camera.fov = MathUtils.lerp(31, 45, narrow);
     camera.position.set(
       MathUtils.lerp(-4.5, -5.0, narrow) + lean * 0.28,
@@ -298,7 +320,7 @@ function Scene({ range }: Props) {
 
     // --- The hand points the barrel at the aim
     const { gun, phone } = parts;
-    v.hit.set(PAPER.x, PAPER.y + range.aim.y * MM, PAPER.z + range.aim.x * MM);
+    v.hit.set(PAPER.x, PAPER.y + range.smooth.y * MM, PAPER.z + range.smooth.x * MM);
     let yaw = -v.hit.z / PAPER.x;
     let pitch = (v.hit.y - 0.15) / PAPER.x;
     for (let pass = 0; pass < 2; pass++) {
@@ -314,7 +336,7 @@ function Scene({ range }: Props) {
         pitch += (v.hit.y - v.c.y) / 8;
       }
     }
-    const tilt: Tilt = { pitch: pitch + k.up, yaw: yaw + k.sway, back: k.back };
+    const tilt = { pitch: pitch + k.up, yaw: yaw + k.sway };
     turn.set(k.sway * 0.6, tilt.yaw, tilt.pitch);
     gun.quaternion.setFromEuler(turn);
     v.a.copy(PIVOT).applyQuaternion(gun.quaternion);
@@ -328,6 +350,19 @@ function Scene({ range }: Props) {
     gun.updateMatrixWorld();
     v.muzzle.copy(MUZZLE).applyMatrix4(gun.matrixWorld);
     v.sensor.copy(SENSOR).applyMatrix4(gun.matrixWorld);
+
+    // --- What the sensor makes of it: how fast the hand turns, and the shot
+    if (!range.paused && frame > 0) {
+      const speed = Math.hypot(tilt.pitch - n.pitch, tilt.yaw - n.yaw) / frame;
+      // Swells and dies away, so the jolt has no hard front.
+      n.jolt = fired ? 1.9 : MathUtils.damp(n.jolt, 0, 9, frame);
+      n.hit = Math.min(1, MathUtils.damp(n.hit, n.jolt, 16, frame));
+      n.move = MathUtils.damp(n.move, 0.07 + 0.33 * (1 - Math.exp(-speed * 5)), 9, frame);
+      const s = range.smooth;
+      feed.push(frame, [s.x, s.y, tilt.pitch, k.back, Math.max(n.move, n.hit), n.hit]);
+    }
+    n.pitch = tilt.pitch;
+    n.yaw = tilt.yaw;
 
     // --- Flash, smoke, the case, the bullet
     const lit = since < 0.012 ? 1 - since / 0.012 : 0;
@@ -373,17 +408,19 @@ function Scene({ range }: Props) {
 
     // --- The paper: a new sheet after five, a hole when the bullet is there
     const landed = range.shots.length - (fly < 1 ? 1 : 0);
-    if (landed < n.holes) n.spin = 0;
-    if (landed > n.holes && fly < 3) n.shakeV += 2.6;
-    n.holes = landed;
-    n.spin = Math.min(1, n.spin + frame / 0.7);
+    if (landed < n.landed) n.spin = 0;
+    if (landed > n.landed && fly < 3) n.shakeV += 2.6;
+    n.landed = landed;
+    n.spin = Math.min(1, n.spin + frame / 0.85);
+    // The old holes go when the sheet is edge on and nobody can see it.
+    if (ease(n.spin) > 0.25) n.sheet = range.shots.slice(0, landed);
     n.shakeV += (-260 * n.shake - 7 * n.shakeV) * dt;
     n.shake += n.shakeV * dt;
     paper.current!.rotation.set(0, ease(n.spin) * Math.PI * 2, -n.shake * 0.5);
     for (const [mesh, x, grow] of [[holes.current!, -0.0112, 1], [rims.current!, -0.0116, 1]] as const) {
-      mesh.count = landed;
-      range.shots.slice(0, landed).forEach((q, i) => {
-        const newest = i === range.shots.length - 1 ? 1.25 : grow;
+      mesh.count = n.sheet.length;
+      n.sheet.forEach((q, i) => {
+        const newest = i === n.sheet.length - 1 ? 1.25 : grow;
         mat.makeRotationY(-Math.PI / 2).scale(v.a.setScalar(newest)).setPosition(x - i * 0.0002, q.y * MM, q.x * MM);
         mesh.setMatrixAt(i, mat);
       });
@@ -401,10 +438,12 @@ function Scene({ range }: Props) {
     const pos = made.trail.getAttribute('position') as BufferAttribute;
     const col = made.trail.getAttribute('color') as BufferAttribute;
     const has = Math.min(TRAIL, range.count);
-    const quiet = real < 1.4 ? ease((real - 1) / 0.4) : 1;
+    n.quiet = MathUtils.damp(n.quiet, range.fresh ? 0 : 1, range.fresh ? 12 : 5, frame);
+    const { quiet } = n;
     for (let i = 0; i < has; i++) {
       const j = range.count - has + i;
-      const [x, y] = [range.path[j * 2], range.path[j * 2 + 1]];
+      const tip = i === has - 1 && !range.fresh;
+      const [x, y] = tip ? [range.smooth.x, range.smooth.y] : [range.path[j * 2], range.path[j * 2 + 1]];
       const q = Math.min(range.count - 1, j + 1);
       const o = Math.max(0, q - 1);
       let dx = range.path[q * 2] - range.path[o * 2];
@@ -421,7 +460,7 @@ function Scene({ range }: Props) {
     }
     pos.needsUpdate = col.needsUpdate = true;
     made.trail.setDrawRange(0, Math.max(0, has - 1) * 6);
-    dot.current!.position.set(-0.03, range.aim.y * MM, range.aim.x * MM);
+    dot.current!.position.set(-0.03, range.smooth.y * MM, range.smooth.x * MM);
     dot.current!.material.opacity = quiet;
 
     // --- The phone, held up to the viewer at a fixed place in the picture
@@ -437,52 +476,67 @@ function Scene({ range }: Props) {
     );
     v.phone.copy(v.a).applyMatrix4(camera.matrixWorld);
     phone.position.copy(v.phone);
-    turn.set(0.05 - n.py * 0.05, -0.3 + n.px * 0.08 + Math.sin(t * 0.6) * 0.02, -0.03 + Math.sin(real * 70) * 0.012 * n.hum * (real > 0.5 ? 1 : 0));
+    turn.set(0.05 - n.py * 0.05, -0.3 + n.px * 0.08 + Math.sin(t * 0.6) * 0.02, -0.03);
     phone.quaternion.copy(camera.quaternion).multiply(quat.setFromEuler(turn));
-    phone.scale.setScalar(MathUtils.lerp(1.0, 0.98, narrow));
-    if (real > 0.5) n.hum = Math.max(0, n.hum - frame * 3);
+    const got = feed.at(TRAVEL, HIT);
+    phone.scale.setScalar(MathUtils.lerp(1.0, 0.98, narrow) * (1 + got * 0.018));
+    phone.updateMatrixWorld();
 
-    // --- Over the air: small packets with gaps, and a rush with the shot
-    const rush = real < 1.6 ? 1 - ease((real - 0.5) / 1.1) : 0;
-    n.sent += (range.paused ? 0 : frame) * (0.55 + rush * 0.9);
-    v.b.copy(v.phone).addScaledVector(v.c.set(-0.3, 0.42, 0.06).applyQuaternion(phone.quaternion), 1);
-    v.c.addVectors(v.sensor, v.b).multiplyScalar(0.5);
-    v.c.y += MathUtils.lerp(0.75, 0.35, narrow);
-    for (let i = 0; i < PACKETS; i++) {
-      const u = (n.sent + i / PACKETS) % 1;
-      const gap = i % 5 === 4 ? 0 : 1;
-      const w = Math.sin(Math.min(1, u * 5) * (Math.PI / 2)) * (1 - ease((u - 0.9) / 0.1)) * gap * (0.7 + rush * 0.3);
+    // --- The movement on its way: one line, under the paper, into the phone
+    // at the height of the strip that carries it on.
+    v.b.set(-EDGE.x, EDGE.y, 0).applyMatrix4(phone.matrixWorld);
+    v.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    v.c.addVectors(v.sensor, v.b).multiplyScalar(0.5).addScaledVector(v.up, MathUtils.lerp(-0.3, -0.12, narrow));
+    const air = made.air.getAttribute('position') as BufferAttribute;
+    const ink = made.air.getAttribute('color') as BufferAttribute;
+    const pixel = (2 * tan) / size.height;
+    const tall = MathUtils.lerp(21, 13, narrow);
+    for (let i = 0; i < LINE; i++) {
+      const u = i / (LINE - 1);
       const [p0, p1, p2] = [(1 - u) ** 2, 2 * u * (1 - u), u * u];
-      mat.makeScale(w || 1e-4, w || 1e-4, w || 1e-4);
-      // Smaller as they come closer, or the last ones would be the biggest.
-      mat.scale(v.a.setScalar(1 - u * 0.55));
-      mat.setPosition(
-        v.sensor.x * p0 + v.c.x * p1 + v.b.x * p2,
-        v.sensor.y * p0 + v.c.y * p1 + v.b.y * p2 + Math.sin(u * 14 - t * 3) * 0.025 * (1 - u),
-        v.sensor.z * p0 + v.c.z * p1 + v.b.z * p2
-      );
-      packets.current!.setMatrixAt(i, mat);
+      v.a.set(0, 0, 0).addScaledVector(v.sensor, p0).addScaledVector(v.c, p1).addScaledVector(v.b, p2);
+      v.along.set(0, 0, 0).addScaledVector(v.sensor, u - 1).addScaledVector(v.c, 1 - 2 * u).addScaledVector(v.b, u);
+      v.view.copy(v.a).sub(camera.position);
+      const one = v.view.length() * pixel;
+      v.side.crossVectors(v.along, v.view).normalize();
+      const ago = u * TRAVEL;
+      const hot = feed.at(ago, HIT);
+      const off = feed.wave(ago) * tall * ease(u / 0.12);
+      const a = ease(u / 0.05) * (0.6 + 0.4 * hot);
+      ACROSS.forEach((w, q) => {
+        const at = (off + w * (1 + hot * 0.5)) * one;
+        air.setXYZ(i * 4 + q, v.a.x + v.side.x * at, v.a.y + v.side.y * at, v.a.z + v.side.z * at);
+        ink.setXYZW(i * 4 + q, 0.28 + hot * 0.6, 0.33 + hot * 0.6, 1, q === 0 || q === 3 ? 0 : a);
+      });
     }
-    packets.current!.instanceMatrix.needsUpdate = true;
-    waves.current!.position.copy(v.sensor);
-    waves.current!.quaternion.copy(camera.quaternion);
-    waves.current!.children.forEach((child, i) => {
-      const u = real < 1.4 ? real * 1.5 - i * 0.22 : -1;
-      child.visible = u > 0 && u < 1;
-      child.scale.setScalar(0.25 + u * 1.5);
-      ((child as Mesh).material as MeshBasicMaterial).opacity = (1 - u) * 0.6;
-    });
+    air.needsUpdate = ink.needsUpdate = true;
     halo.current!.position.copy(v.phone).addScaledVector(v.a.set(0, 0, -1).applyQuaternion(camera.quaternion), 0.25);
-    const beat = real > 0.5 && real < 1.6 ? 1 - ease((real - 0.5) / 1.1) : 0;
-    halo.current!.scale.set(1.9 + beat * 0.5, 2.9 + beat * 0.5, 1);
-    halo.current!.material.opacity = 0.16 + beat * 0.42;
+    halo.current!.scale.set(1.9 + got * 0.4, 2.9 + got * 0.4, 1);
+    halo.current!.material.opacity = 0.16 + got * 0.4;
 
-    // --- Its screen, thirty times a second
+    // --- The words that say what is what
+    const pin = (el: HTMLElement | null, at: Vector3) => {
+      if (!el) return;
+      v.a.copy(at).project(camera);
+      el.style.transform = `translate3d(${(((v.a.x + 1) / 2) * size.width).toFixed(1)}px,${(((1 - v.a.y) / 2) * size.height).toFixed(1)}px,0)`;
+      el.style.opacity = '1';
+    };
+    // From the resting place, or the words would shake with the hand.
+    pin(sensor.current, SENSOR);
+    v.b.set(-EDGE.x, EDGE.y, 0).applyQuaternion(phone.quaternion).add(v.phone);
+    v.c.addVectors(SENSOR, v.b).multiplyScalar(0.5).addScaledVector(v.up, -0.3);
+    v.b.multiplyScalar(0.36).addScaledVector(v.c, 0.48).addScaledVector(SENSOR, 0.16);
+    pin(line.current, v.b);
+
+    // --- Its screen
+    const came = real > TRAVEL && real < (range.mine ? 2.4 : 3.2);
+    n.read = MathUtils.damp(n.read, came ? 1 : 0, came ? 14 : 7, frame);
+    if (n.read < 0.004) n.read = 0;
+    if (real > TRAVEL && range.taken) n.shown = range.taken.shot;
     n.screen += frame;
-    if (n.screen > 0.03) {
+    if (n.screen > 0.0155) {
       n.screen = 0;
-      const arrived = real > 0.55 && real < (range.mine ? 1.9 : 3.3);
-      draw(made.pen, range, tilt, arrived, made.font, t);
+      draw(made.pen, range, feed, n.read, n.shown, made.font, t);
       made.screen.needsUpdate = true;
     }
   });
@@ -562,18 +616,9 @@ function Scene({ range }: Props) {
         ))}
       </group>
 
-      <instancedMesh ref={packets} args={[undefined, undefined, PACKETS]} frustumCulled={false}>
-        <sphereGeometry args={[0.034, 12, 8]} />
-        <meshBasicMaterial color="#a3acff" toneMapped={false} />
-      </instancedMesh>
-      <group ref={waves}>
-        {[0, 1, 2].map((i) => (
-          <mesh key={i} visible={false}>
-            <ringGeometry args={[0.47, 0.5, 64]} />
-            <meshBasicMaterial color="#8f9aff" transparent depthWrite={false} toneMapped={false} side={DoubleSide} />
-          </mesh>
-        ))}
-      </group>
+      <mesh geometry={made.air} frustumCulled={false} renderOrder={4}>
+        <meshBasicMaterial vertexColors transparent depthWrite={false} side={DoubleSide} toneMapped={false} />
+      </mesh>
       <sprite ref={halo}>
         <spriteMaterial map={made.soft} color="#5c68ff" transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </sprite>
@@ -581,11 +626,34 @@ function Scene({ range }: Props) {
   );
 }
 
+const NOTE = 'absolute left-0 top-0 whitespace-nowrap text-[13px] font-medium leading-tight text-ink opacity-0 transition-opacity duration-500 ease-out-strong';
+
 export default function AimTraceCanvas({ onReady, onLost, ...props }: SceneProps & Props) {
+  const sensor = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLDivElement>(null);
   return (
-    <Stage onReady={onReady} onLost={onLost} tone={NeutralToneMapping} exposure={1.1} camera={{ fov: 31, near: 0.3, far: 40, position: [-4.5, 1.5, 3.4] }}>
-      <Studio lights={LIGHTS} ambient={0.07} />
-      <Scene {...props} />
-    </Stage>
+    <>
+      <Stage onReady={onReady} onLost={onLost} tone={NeutralToneMapping} exposure={1.1} camera={{ fov: 31, near: 0.3, far: 40, position: [-4.5, 1.5, 3.4] }}>
+        <Studio lights={LIGHTS} ambient={0.07} />
+        <Scene {...props} sensor={sensor} line={line} />
+      </Stage>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="max-sm:hidden">
+          <div ref={sensor} className={NOTE}>
+            <span className="absolute left-0 top-4 h-4 w-px bg-white/40 lg:h-12" />
+            <span className="absolute left-0 top-9 block max-lg:w-14 max-lg:whitespace-normal lg:top-[4.25rem]">Motion sensor</span>
+          </div>
+          <div ref={line} className={NOTE}>
+            <span className="absolute left-0 top-7 block -translate-x-1/2">
+              Sent over Bluetooth
+            </span>
+          </div>
+        </div>
+        {/* Upright there is no room beside the line, only under it. */}
+        <p className="absolute bottom-[13%] left-5 w-[6.5rem] text-[13px] font-medium leading-snug text-ink sm:hidden">
+          The sensor sends each movement over Bluetooth.
+        </p>
+      </div>
+    </>
   );
 }

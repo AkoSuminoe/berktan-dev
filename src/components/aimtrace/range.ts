@@ -1,4 +1,5 @@
-import { attempts, MARK, MOMENT, RATE, read } from './recording';
+import { attempts, MOMENT, RATE, read } from './recording';
+import { TRAVEL } from './feed';
 
 /*
  * The practice range as numbers: where the aim is, when it fires, what the
@@ -23,6 +24,8 @@ export class Range {
   path = new Float32Array(KEEP * 2);
   count = 0;
   aim = { x: -50, y: 40 };
+  /** The aim between two samples. Draw this one, or slow motion stutters. */
+  smooth = { x: -50, y: 40 };
   /** Seconds since the shot, in slowed time and in the visitor's. */
   since = 99;
   real = 99;
@@ -37,14 +40,18 @@ export class Range {
 
   private t = 0;
   private turn = 0;
-  private from = { x: -50, y: 40 };
-  private goal = { x: 0, y: 0 };
+  private before = { x: -50, y: 40 };
+  /** Where the hand would be without the sample attempt pulling at it. */
+  private hand = { x: -50, y: 40 };
+  private goal = { x: -50, y: 40 };
   private v = { x: 0, y: 0 };
   private owed = 0;
   private clock = 0;
   private wanted = -1;
   private idle = 0;
-  private fresh = false;
+  /** Between a shot and the next attempt. */
+  fresh = false;
+  private told = true;
   /** Shots from the button: the hand looks for its own next aim. */
   private alone = false;
 
@@ -52,12 +59,18 @@ export class Range {
 
   /** Someone points at the paper. */
   point(x: number, y: number) {
-    this.goal = { x, y };
     this.idle = 0;
     this.alone = false;
-    if (this.mine) return;
+    if (!this.mine) this.release();
     this.mine = true;
-    this.v = { x: 0, y: 0 };
+    this.goal = { x, y };
+  }
+
+  /** The hand goes on from where it is, as fast as it was going. */
+  private release() {
+    this.hand = { ...this.aim };
+    this.v = { x: (this.aim.x - this.before.x) * RATE, y: (this.aim.y - this.before.y) * RATE };
+    this.goal = { ...this.aim };
   }
 
   leave() {
@@ -80,8 +93,9 @@ export class Range {
   private begin() {
     this.t = 0;
     this.count = 0;
-    this.from = { ...this.aim };
     this.fresh = false;
+    // A clean sheet after five.
+    if (this.shots.length >= 5) this.shots = [];
     if (!this.alone) return;
     const [turn, far] = [Math.random() * Math.PI * 2, Math.random() * 34];
     this.goal = { x: Math.cos(turn) * far, y: Math.sin(turn) * far };
@@ -92,13 +106,13 @@ export class Range {
     const { mark, hold, last, ring } = read(this.path, end);
     const shot = { ...mark, hold, last, ring };
     this.taken = { path: this.path.slice(0, (end + 1) * 2), end, shot };
-    if (this.shots.length >= 5) this.shots = [];
+    if (!this.mine) this.release();
     this.shots = [...this.shots, shot];
     this.since = 0;
     this.real = 0;
     this.wanted = -1;
     this.fresh = true;
-    this.onShot(shot, this.shots);
+    this.told = false;
   }
 
   private sample() {
@@ -120,6 +134,10 @@ export class Range {
     this.pace = this.real > 2 ? 1 : SLOW + (1 - SLOW) * up * up * (3 - 2 * up);
     const dt = delta * this.pace;
     this.since += dt;
+    if (!this.told && this.taken && this.real > TRAVEL) {
+      this.told = true;
+      this.onShot(this.taken.shot, this.shots);
+    }
     this.clock += dt;
     if (this.mine) {
       this.idle += delta;
@@ -137,10 +155,15 @@ export class Range {
       this.owed--;
       const h = 1 / RATE;
       this.t += h;
-      if (this.mine) this.follow(h);
+      this.before = { ...this.aim };
+      this.follow(h);
+      if (this.mine || this.fresh) this.aim = { ...this.hand };
       else this.replay();
       if (!this.fresh || this.since < 0.35) this.sample();
     }
+
+    this.smooth.x = this.before.x + (this.aim.x - this.before.x) * this.owed;
+    this.smooth.y = this.before.y + (this.aim.y - this.before.y) * this.owed;
 
     if (this.mine) {
       if (this.wanted >= 0) {
@@ -166,18 +189,17 @@ export class Range {
     const pull = { x: this.squeeze * 3, y: this.squeeze * -7 };
     for (const k of ['x', 'y'] as const) {
       const to = this.goal[k] + sway(k === 'x' ? 0 : 1.7) + pull[k];
-      this.v[k] += ((to - this.aim[k]) * 130 - this.v[k] * 21) * h;
-      this.aim[k] += this.v[k] * h;
+      this.v[k] += ((to - this.hand[k]) * 130 - this.v[k] * 21) * h;
+      this.hand[k] += this.v[k] * h;
     }
   }
 
   private replay() {
     const { path } = attempts[this.turn];
-    if (this.fresh) return;
-    const i = Math.min(MARK + 30, Math.round(this.t * RATE));
-    const into = Math.min(1, this.t / 0.9);
+    const i = Math.round(this.t * RATE);
+    const into = Math.min(1, this.t / 1.1);
     const k = into * into * (3 - 2 * into);
-    this.aim.x = this.from.x + (path[i * 2] - this.from.x) * k;
-    this.aim.y = this.from.y + (path[i * 2 + 1] - this.from.y) * k;
+    this.aim.x = this.hand.x + (path[i * 2] - this.hand.x) * k;
+    this.aim.y = this.hand.y + (path[i * 2 + 1] - this.hand.y) * k;
   }
 }

@@ -1,3 +1,4 @@
+import { BACK, HIT, PITCH, TRAVEL, X, Y, type Feed } from './feed';
 import type { Range, Shot } from './range';
 import { RING } from './recording';
 
@@ -36,30 +37,36 @@ function outline() {
   return (shapes = { gun, hand });
 }
 
-export type Tilt = { pitch: number; yaw: number; back: number };
+/** Seconds of movement the strip and the live path show. */
+const STRIP = 0.8;
+const PATH = 1.2;
 
-export function draw(g: CanvasRenderingContext2D, range: Range, tilt: Tilt, arrived: boolean, font: string, time: number) {
+/** `read` goes from 0 to 1 when a shot has come in, and back for the next. */
+export function draw(g: CanvasRenderingContext2D, range: Range, feed: Feed, read: number, shown: Shot | null, font: string, time: number) {
   const { w, h } = SCREEN;
-  const taken = range.taken;
-  const result: Shot | null = arrived && taken ? taken.shot : null;
+  const { taken } = range;
+  g.globalAlpha = 1;
   g.fillStyle = '#0b0c13';
   g.fillRect(0, 0, w, h);
   g.textBaseline = 'alphabetic';
-  const say = (text: string, x: number, y: number, size: number, color = INK, weight = 500, align: CanvasTextAlign = 'left') => {
+  g.lineCap = g.lineJoin = 'round';
+  const say = (text: string, x: number, y: number, size: number, color = INK, weight = 500, alpha = 1) => {
     g.font = `${weight} ${size}px ${font}`;
-    g.textAlign = align;
+    g.globalAlpha = alpha;
     g.fillStyle = color;
     g.fillText(text, x, y);
+    g.globalAlpha = 1;
   };
 
   // --- Heading
-  g.fillStyle = result ? INK : GLOW;
-  g.globalAlpha = result ? 1 : 0.55 + 0.45 * Math.sin(time * 6);
+  g.fillStyle = GLOW;
+  g.globalAlpha = Math.max(read, 0.7 + 0.3 * Math.sin(time * 3));
   g.beginPath();
   g.arc(48, 62, 8, 0, 7);
   g.fill();
-  g.globalAlpha = 1;
-  say(result ? 'Shot read' : 'Reading the hand', 70, 72, 28, INK, 600);
+  // One after the other: two texts on top of each other cannot be read.
+  say('Hand movement, live', 70, 72, 28, INK, 600, Math.max(0, 1 - read * 2));
+  say('Shot received', 70, 72, 28, INK, 600, Math.max(0, read * 2 - 1));
 
   // --- The target and the way the aim took over it
   const cx = w / 2;
@@ -76,36 +83,45 @@ export function draw(g: CanvasRenderingContext2D, range: Range, tilt: Tilt, arri
     g.lineWidth = 1.5;
     g.stroke();
   }
-  const path = result ? taken!.path : range.path;
-  // A tenth of a second behind: it had to be sent first.
-  const end = result ? taken!.end : Math.max(0, range.count - 11);
-  const start = Math.max(0, end - (result ? 220 : 130));
   g.save();
   g.beginPath();
   g.arc(cx, cy, 88 * mm, 0, 7);
   g.clip();
-  g.lineCap = g.lineJoin = 'round';
-  for (let i = start; i < end; i += 5) {
-    const hot = result && i >= end - 20;
+  /** A line in pieces, brighter towards its end. */
+  const trace = (n: number, at: (i: number) => [number, number], alpha: number, hot = 0) => {
+    let [x, y] = at(0);
+    for (let i = 1; i <= n; i++) {
+      const [x2, y2] = at(i);
+      g.beginPath();
+      g.moveTo(cx + x * mm, cy - y * mm);
+      g.lineTo(cx + x2 * mm, cy - y2 * mm);
+      const end = i > n - hot;
+      g.globalAlpha = alpha * (end ? 1 : 0.9 * (i / n) ** 1.4);
+      g.strokeStyle = end ? '#fff' : GLOW;
+      g.lineWidth = end ? 7 : 5;
+      g.stroke();
+      [x, y] = [x2, y2];
+    }
+    g.globalAlpha = alpha;
     g.beginPath();
-    g.moveTo(cx + path[i * 2] * mm, cy - path[i * 2 + 1] * mm);
-    for (let k = i + 1; k <= Math.min(end, i + 5); k++) g.lineTo(cx + path[k * 2] * mm, cy - path[k * 2 + 1] * mm);
-    g.globalAlpha = hot ? 1 : 0.15 + 0.85 * ((i - start) / Math.max(1, end - start));
-    g.strokeStyle = hot ? '#ffffff' : GLOW;
-    g.lineWidth = hot ? 7 : 5;
-    g.stroke();
-  }
-  g.globalAlpha = 1;
-  if (end > 0) {
-    const x = cx + path[end * 2] * mm;
-    const y = cy - path[end * 2 + 1] * mm;
-    g.beginPath();
-    g.arc(x, y, result ? 13 : 9, 0, 7);
-    g.fillStyle = result ? '#0b0c13' : '#fff';
+    g.arc(cx + x * mm, cy - y * mm, hot ? 13 : 9, 0, 7);
+    g.fillStyle = hot ? '#0b0c13' : '#fff';
     g.fill();
     g.lineWidth = 5;
     g.strokeStyle = '#fff';
-    if (result) g.stroke();
+    if (hot) g.stroke();
+    g.globalAlpha = 1;
+  };
+  if (read < 1) trace(48, (i) => {
+    const ago = TRAVEL + (1 - i / 48) * PATH;
+    return [feed.at(ago, X), feed.at(ago, Y)];
+  }, 1 - read);
+  if (read > 0 && taken) {
+    const long = Math.min(taken.end, 220);
+    trace(55, (i) => {
+      const j = Math.round(taken.end - (1 - i / 55) * long);
+      return [taken.path[j * 2], taken.path[j * 2 + 1]];
+    }, read, 5);
   }
   g.restore();
 
@@ -114,6 +130,7 @@ export function draw(g: CanvasRenderingContext2D, range: Range, tilt: Tilt, arri
   g.beginPath();
   g.roundRect(24, 462, w - 48, 236, 28);
   g.fill();
+  const pitch = feed.at(TRAVEL, PITCH);
   const { gun, hand } = outline();
   const place = (turn: number, back: number, up: number) => {
     g.translate(w / 2 + 44 - back * 60, 584 - up);
@@ -132,7 +149,7 @@ export function draw(g: CanvasRenderingContext2D, range: Range, tilt: Tilt, arri
   g.stroke(gun);
   g.restore();
   g.save();
-  place(tilt.pitch * 1.6, tilt.back, tilt.pitch * 40);
+  place(pitch * 1.6, feed.at(TRAVEL, BACK), pitch * 40);
   g.fillStyle = '#5f6bd8';
   g.fill(gun);
   g.fillStyle = '#c3c9ff';
@@ -141,36 +158,34 @@ export function draw(g: CanvasRenderingContext2D, range: Range, tilt: Tilt, arri
   g.fillRect(0.47, 0.2, 0.46, 0.17);
   g.restore();
   g.restore();
-  const deg = (tilt.pitch * 180) / Math.PI;
+  const deg = (pitch * 180) / Math.PI;
   say('Hand', 46, 504, 24, DIM);
   say(`${deg >= 0 ? '+' : '−'}${Math.abs(deg).toFixed(1)}°`, 46, 540, 30, INK, 600);
 
-  // --- How much it moved
-  const bars = 44;
-  for (let b = 0; b < bars; b++) {
-    const i = end - (bars - b) * 5;
-    if (i < 1) continue;
-    let v = 0;
-    for (let k = i; k < i + 5; k++) v += Math.hypot(path[k * 2] - path[k * 2 - 2], path[k * 2 + 1] - path[k * 2 - 1]);
-    const tall = 4 + Math.min(1, Math.sqrt(v / 18)) * 66;
-    g.fillStyle = result && b >= bars - 4 ? '#fff' : GLOW;
-    g.globalAlpha = 0.35 + 0.65 * (b / bars);
+  // --- The line from the air, running on across the screen
+  const steps = 110;
+  for (let i = 0; i < steps; i++) {
+    const [a, b] = [i / steps, (i + 1) / steps];
+    const hot = feed.at(TRAVEL + a * STRIP, HIT);
     g.beginPath();
-    g.roundRect(30 + b * ((w - 60) / bars), 760 - tall / 2, 5, tall, 2.5);
-    g.fill();
+    g.moveTo(a * w, 762 - feed.wave(TRAVEL + a * STRIP) * 40);
+    g.lineTo(b * w, 762 - feed.wave(TRAVEL + b * STRIP) * 40);
+    g.globalAlpha = (0.55 + hot * 0.45) * (1 - a ** 3);
+    g.strokeStyle = hot > 0.35 ? '#fff' : GLOW;
+    g.lineWidth = 5;
+    g.stroke();
   }
   g.globalAlpha = 1;
 
   // --- The numbers
-  const show = result ?? range.shots[range.shots.length - 1];
   const cells: [string, string][] = [
-    ['Ring', show ? String(show.ring) : '–'],
-    ['Hold', show ? `${show.hold.toFixed(1)}` : '–'],
-    ['Last 0.2 s', show ? `${show.last.toFixed(1)}` : '–'],
+    ['Ring', shown ? String(shown.ring) : '–'],
+    ['Hold', shown ? shown.hold.toFixed(1) : '–'],
+    ['Last 0.2 s', shown ? shown.last.toFixed(1) : '–'],
   ];
   cells.forEach(([k, v], n) => {
     const x = [36, 144, 270][n];
-    say(v, x, 868, n ? 40 : 54, result ? INK : DIM, 600);
+    say(v, x, 868, n ? 40 : 54, INK, 600, 0.62 + read * 0.38);
     say(k, x, 904, 22, DIM);
   });
 }
