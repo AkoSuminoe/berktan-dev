@@ -7,9 +7,10 @@ import { SITE_URL } from '@/lib/seo';
  * a bare URL in the results. Leave it crawlable and out of the sitemap.
  *
  * /api/ is disallowed because it serves JSON that has nothing to rank and no
- * noindex header of its own.
+ * noindex header of its own. /cdn-cgi/ is Cloudflare's: it rewrites our mailto
+ * links to a path under it that answers a crawler with a 404.
  */
-const rules = { allow: '/', disallow: ['/api/'] };
+const rules = { allow: '/', disallow: ['/api/', '/cdn-cgi/'] };
 
 /*
  * The AI answer engines, by name. `*` already lets them in; naming them says it

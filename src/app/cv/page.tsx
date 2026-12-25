@@ -23,8 +23,9 @@ export const metadata: Metadata = buildMetadata({
   title: 'Yasin Berktan Solmaz | CV',
   absoluteTitle: true,
   description:
-    'CV of Yasin Berktan Solmaz, a final year BEng Software Engineering student in London graduating in 2027. Backend and cloud work with Python, Django, FastAPI, Docker and Kubernetes, with links to the evidence. Readable here, downloadable as a one-page PDF.',
+    'CV of Yasin Berktan Solmaz, final year BEng Software Engineering student in London, graduating 2027. Backend and cloud: Python, Django, Docker, Kubernetes.',
   path: '/cv',
+  imagePath: '/og/cv.png',
   ogType: 'profile',
 });
 

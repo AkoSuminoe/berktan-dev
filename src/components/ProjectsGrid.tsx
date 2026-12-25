@@ -74,7 +74,7 @@ export default function ProjectsGrid({
   return (
     <div className="mt-20 pt-14 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
       <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <motion.h3
+        <motion.h2
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -85,7 +85,7 @@ export default function ProjectsGrid({
           <span className="ml-3 font-mono text-xs font-normal text-ink-faint">
             @{username}
           </span>
-        </motion.h3>
+        </motion.h2>
         <div className="relative w-max pr-12">
           <div inert={searching} className={`transition-opacity duration-200 ease-out-strong ${searching ? 'opacity-0' : ''}`}>
             <PillTabs

@@ -60,17 +60,17 @@ type PageMetadata = {
   ogType?: 'website' | 'article' | 'profile';
   /**
    * Root-relative path to a pre-rendered social card, e.g.
-   * "/og/volinor.png". Omit to inherit the card from the nearest parent
-   * segment: Next's opengraph-image file convention cascades, so every route
-   * already falls back to the one at the app root.
+   * "/og/volinor.png". Pass one on every indexable page: a page that sets its
+   * own openGraph does not inherit the app-root card, so without this it is
+   * shared with no image at all.
    */
   imagePath?: string;
 };
 
 /*
- * Only sets openGraph.images when `imagePath` is given. Next's
- * opengraph-image file convention injects and cascades the app-root card on
- * its own, and an unconditional `images` here would override that everywhere.
+ * Only sets openGraph.images when `imagePath` is given. The home page leaves
+ * it out: Next's opengraph-image file convention injects the app-root card
+ * there, and an `images` here would override it.
  */
 export function buildMetadata({
   title,

@@ -25,6 +25,18 @@ export type GitHubRepo = {
  * renders those into href without complaint in production.
  */
 
+/*
+ * Demos that no longer answer but are still set as a repo's homepage on GitHub.
+ * vigil.berktan.dev went quiet in December 2026. Take a host out of here when
+ * it is back.
+ */
+const DEAD_HOSTS = ['vigil.berktan.dev'];
+
+function liveUrl(value: string | null): string | null {
+  const url = safeHttpUrl(value);
+  return url && DEAD_HOSTS.includes(new URL(url).hostname) ? null : url;
+}
+
 export async function getGitHubRepos(username: string): Promise<GitHubRepo[]> {
   const res = await fetch(
     `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated`,
@@ -56,7 +68,7 @@ export async function getGitHubRepos(username: string): Promise<GitHubRepo[]> {
     .map((repo) => ({
       ...repo,
       html_url: safeHttpUrl(repo.html_url) ?? '',
-      homepage: safeHttpUrl(repo.homepage),
+      homepage: liveUrl(repo.homepage),
       topics: Array.isArray(repo.topics) ? repo.topics : [],
     }))
     .sort((a, b) => b.stargazers_count - a.stargazers_count);

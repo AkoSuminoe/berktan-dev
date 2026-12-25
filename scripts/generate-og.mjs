@@ -3,7 +3,7 @@
  *
  *   src/app/opengraph-image.png   home, and the fallback every route inherits
  *   public/og/work.png            the /work index
- *   public/og/<page>.png          about, lab, off-the-clock, contact
+ *   public/og/<page>.png          about, lab, off-the-clock, contact, cv, privacy
  *   public/og/<slug>.png          one per case study
  *
  * Run with `npm run og` after changing site copy or adding a case study.
@@ -208,6 +208,8 @@ const PAGES = [
   { file: 'lab', eyebrow: 'LIVE DEMOS', title: 'Lab' },
   { file: 'off-the-clock', eyebrow: 'AWAY FROM THE KEYBOARD', title: 'Off the clock' },
   { file: 'contact', eyebrow: 'CONTACT', title: 'Get in touch' },
+  { file: 'cv', eyebrow: 'CURRICULUM VITAE', title: 'CV' },
+  { file: 'privacy', eyebrow: 'YOUR DATA', title: 'Privacy' },
 ];
 
 for (const { file, eyebrow, title } of PAGES) {

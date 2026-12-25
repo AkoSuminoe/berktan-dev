@@ -14,7 +14,7 @@ import Footer from '@/components/Footer';
 export const metadata: Metadata = buildMetadata({
   title: 'Work',
   description:
-    'Case studies from Berktan Solmaz, a graduate software engineer in London: a defence technology internship, a self-hosted subtitle service, this site and a Python CLI.',
+    'Case studies from Berktan Solmaz, software engineer in London: a defence technology internship, a self-hosted subtitle service, this site and a Python CLI.',
   path: '/work',
   imagePath: '/og/work.png',
 });
@@ -41,6 +41,7 @@ export default function WorkIndex() {
       <CinematicSection>
         <section className="py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <h2 className="sr-only">Case studies</h2>
             <ul className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {caseStudies.map((study, index) => (
                 <li

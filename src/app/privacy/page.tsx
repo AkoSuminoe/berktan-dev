@@ -12,6 +12,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     'How berktan.dev handles the small amount of data it collects: the contact form, cookieless analytics, what is stored on your device, and server logs. UK GDPR.',
   path: '/privacy',
+  imagePath: '/og/privacy.png',
 });
 
 const CRUMBS = [

@@ -56,7 +56,7 @@ export const caseStudies: CaseStudy[] = [
     period: 'May 2024 - Sep 2024, Jun 2026 - Dec 2026',
     location: 'Turkey',
     description:
-      'Case study: backend developer intern at Volinor Defence and Technology, writing around 90% of the Django backend for volinor.com, after a 2024 stint documenting and coordinating projects for a ten-person engineering team.',
+      'Case study: backend developer intern at Volinor Defence and Technology, writing around 90% of the Django backend for volinor.com.',
     stack: [
       'Django',
       'Python',
@@ -143,7 +143,7 @@ export const caseStudies: CaseStudy[] = [
     role: 'Solo project',
     period: '2026',
     description:
-      'Case study: a Whisper large-v3 subtitle service with a FastAPI queue, captcha, and hard global budgets, self-hosted on a single consumer GPU and exposed through a Cloudflare Tunnel.',
+      'Case study: a Whisper large-v3 subtitle service with a FastAPI queue, captcha and hard global budgets, self-hosted on a single consumer GPU.',
     repo: 'whisper-subtitle-generator',
     stack: [
       'Python',
@@ -185,7 +185,7 @@ export const caseStudies: CaseStudy[] = [
     role: 'Solo project',
     period: '2025',
     description:
-      'Case study: a layered Python CLI for automating Counter-Strike 2 game server setup, built with httpx, tenacity, rich and pytest, with GitHub Actions running the suite.',
+      'Case study: a layered Python CLI that automates Counter-Strike 2 game server setup, built with httpx, tenacity and rich, tested in GitHub Actions.',
     repo: 'Cs2_AwpLego_Server_Creator',
     stack: ['Python', 'httpx', 'tenacity', 'rich', 'pytest', 'GitHub Actions'],
     context: [
