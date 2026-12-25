@@ -9,7 +9,7 @@
  * no JavaScript. In all of those the still is simply there.
  *
  * Any press, key or scroll skips it. If the first frame has not arrived in
- * 1.2 seconds it is dropped, because nobody came here to wait for a video.
+ * two seconds it is dropped, because nobody came here to wait for a video.
  */
 function intro() {
   const root = document.documentElement;
@@ -66,7 +66,7 @@ function intro() {
     }, 900);
   };
   let end: ReturnType<typeof setTimeout> | undefined;
-  let timer = setTimeout(skip, 1200);
+  let timer = setTimeout(skip, 2000);
   skips.forEach((name) => addEventListener(name, skip, { passive: true }));
 
   // A connection that cannot keep up gets the page, not a film that stutters:
@@ -105,7 +105,7 @@ function intro() {
     clearTimeout(timer);
     clearTimeout(end);
     root.dataset.intro = 'wait';
-    timer = setTimeout(skip, 1200);
+    timer = setTimeout(skip, 2000);
     load('h264');
   });
   video.muted = true;

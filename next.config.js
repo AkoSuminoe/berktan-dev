@@ -78,6 +78,14 @@ const nextConfig = {
                 ]
             },
             {
+                /* The opening film. Without this the edge asks the laptop at
+                 * home before every play. A new cut gets a new file name. */
+                source: '/3d/:film(dive-.*\\.mp4)',
+                headers: [
+                    { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }
+                ]
+            },
+            {
                 /* Pinned js-dos runtime. The version is in the path, so a
                  * file at a given URL never changes and can be cached for good. */
                 source: '/js-dos/:path*',
