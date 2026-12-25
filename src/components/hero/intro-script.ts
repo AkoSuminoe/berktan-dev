@@ -93,7 +93,13 @@ function intro() {
     load('h264');
   });
   video.muted = true;
-  load(video.canPlayType('video/mp4; codecs="av01.0.08M.10"') === 'probably' ? 'av1' : 'h264');
+  // Not in Safari, nor any browser on an iPhone, which are Safari underneath:
+  // it can take seconds to find out that it cannot decode AV1 after all, and
+  // the screen is dark until then.
+  const av1 =
+    !/^Apple/.test(navigator.vendor) &&
+    video.canPlayType('video/mp4; codecs="av01.0.08M.10"') === 'probably';
+  load(av1 ? 'av1' : 'h264');
 }
 
 export const INTRO_SCRIPT = `(${intro.toString()})()`;
