@@ -3,8 +3,8 @@
  *
  *   python scripts/blender/textures.py  .blender/tex
  *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender final
- *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:hero:0:258
- *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:tall:0:258
+ *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:hero:0:423
+ *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:tall:0:423
  *   python scripts/blender/glow.py .blender hero|tall
  *   blender -b -P scripts/blender/room.py -- .blender/tex .blender final
  *   python scripts/blender/lightmap.py .blender
@@ -43,17 +43,18 @@ if (!only || only === 'film') {
     const frames = path.join(raw, `intro-${name}-lit`);
     if (!existsSync(frames)) continue;
     const input = ['-y', '-v', 'error', '-framerate', '60', '-i', path.join(frames, '%04d.png')];
-    // Thousands of droplets are the most a codec can be asked for. A touch of
-    // smoothing and a smaller frame keep it at two or three megabytes; the
-    // first second, before the burst, is a tenth of one.
-    const filter = (w, h) => `scale=${w}:${h}:flags=lanczos:out_color_matrix=bt709:out_range=tv,hqdn3d=1.5:1.5:3:3,format=`;
+    // Thousands of droplets are the most a codec can be asked for, so a touch
+    // of smoothing goes first. The opening second is nearly all dark, which is
+    // what lets it start before the rest has arrived.
+    // Variance boost is for the soft, fast wiring, which came out in squares.
+    const filter = (w, h) => `scale=${w}:${h}:flags=lanczos:out_color_matrix=bt709:out_range=tv,hqdn3d=1:1:2:2,format=`;
     const tags = ['-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-colorspace', 'bt709', '-an', '-movflags', '+faststart'];
     const tall = name === 'tall';
     for (const [codec, size2, pix, args] of [
-      ['h264', tall ? [576, 1024] : [1280, 720], 'yuv420p', ['-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-aq-mode', '3', '-profile:v', 'high']],
-      ['av1', tall ? [720, 1280] : [1600, 900], 'yuv420p10le', ['-c:v', 'libsvtav1', '-preset', '4', '-crf', '54']],
+      ['h264', tall ? [1080, 1920] : [1920, 1080], 'yuv420p', ['-c:v', 'libx264', '-preset', 'slow', '-crf', tall ? '30' : '27', '-maxrate', tall ? '7M' : '10M', '-bufsize', '10M', '-aq-mode', '3', '-profile:v', 'high']],
+      ['av1', tall ? [1080, 1920] : [2560, 1440], 'yuv420p10le', ['-c:v', 'libsvtav1', '-preset', '4', '-crf', tall ? '56' : '54', '-svtav1-params', 'tune=0:enable-variance-boost=1:variance-boost-strength=3']],
     ]) {
-      const to = path.join(out, `intro-${name}.${codec}.mp4`);
+      const to = path.join(out, `dive-${name}.${codec}.mp4`);
       execFileSync('ffmpeg', [...input, '-vf', filter(...size2) + pix, ...tags, ...args, to], { stdio: ['ignore', 'ignore', 'ignore'] });
       console.log(size(to));
     }

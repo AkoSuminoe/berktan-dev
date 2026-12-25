@@ -12,7 +12,7 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageFilter
 
-BURST, FPS = 1.05, 60
+LEAD, BURST, FPS = 2.75, 1.05, 60  # as in laptop.py
 PAGE = np.array((5, 5, 6), 'f') / 255
 
 
@@ -24,7 +24,7 @@ def soft(a, r):
 
 def one(job):
     src, to = job
-    t = int(os.path.basename(src)[:-4]) / FPS
+    t = int(os.path.basename(src)[:-4]) / FPS - LEAD
     im = np.asarray(Image.open(src).convert('RGBA'), 'f') / 255
     a = im[..., 3:]
     x = im[..., :3] * a + PAGE * (1 - a)

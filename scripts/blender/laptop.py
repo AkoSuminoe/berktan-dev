@@ -8,6 +8,7 @@ import bmesh, bpy
 from mathutils import Quaternion
 from kit import *
 from keyboard import KEYS, NAME, SPAN_X, SPAN_Y
+from chip import Dive
 
 TEX, OUT, MODE = sys.argv[sys.argv.index('--') + 1:][:3]
 SHOTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'lib', 'laptop-shots.json')))
@@ -482,11 +483,13 @@ def smooth(t):
 
 
 class Film:
-    """The opening. A drop of liquid metal hangs in the dark, tightens and
+    """The opening. First the way in, see chip.py; `t` is negative until the
+    camera is there. A drop of liquid metal hangs in the dark, tightens and
     bursts. Time all but stops while the camera swings round the pieces; then
     they pour into the shape of a laptop, and the metal runs off the real one.
     Lengths are in seconds."""
     END = 4.3
+    LEAD = 2.75
     BURST, GATHER, SOLID, DRAIN = 1.05, 2.15, 3.12, 3.2
 
     def __init__(self, name):
@@ -558,6 +561,9 @@ class Film:
         self.studio = [(o.data, o.data.energy) for o in bpy.data.objects if o.type == 'LIGHT' and o.name not in ('Core', 'Heart')]
         self.world()
         self.real = [o for o in bpy.data.objects if o.type == 'MESH' and o.name != 'Liquid']
+        self.still_part(0)
+        bpy.context.view_layer.update()
+        self.dive = Dive(cam.matrix_world.copy(), not self.hero)
 
     def nodes(self):
         """Points to a skin: overlapping balls melt into one surface."""
@@ -667,8 +673,9 @@ class Film:
         # Round the burst: a slow start, a long swing, then into the last shot.
         to, eye = Vector(a['to']), Vector(a['from'])
         near = 7.4 if not z else 9.6
-        ang = -1.15 + .22 * t + 1.35 * smooth((t - self.BURST + .1) / 1.5)
-        lift = .75 - .1 * t + 1.5 * smooth((t - self.BURST) / 1.6)
+        drift = max(0, t) ** 2 if t < .5 else t - .25
+        ang = -1.15 + .22 * drift + 1.35 * smooth((t - self.BURST + .1) / 1.5)
+        lift = .75 - .1 * drift + 1.5 * smooth((t - self.BURST) / 1.6)
         push = 1 - .13 * smooth(t / 1.05) + .34 * (1 - math.exp(-max(0, t - self.BURST) * 5))
         orbit = self.mid + Vector((math.sin(ang) * near * push, -math.cos(ang) * near * push, lift))
         cam.location = eye.lerp(orbit, shut)
@@ -683,7 +690,7 @@ class Film:
         up = smooth((t - self.SOLID + .3) / .7)
         for d, w in self.studio:
             d.energy = w * (.25 + .75 * up)
-        self.glare.default_value = min(1, .06 + t * 2.4) * (1 - smooth((t - 3.25) / .6)) * .62
+        self.glare.default_value = (1 - smooth((t - 3.25) / .6)) * (.16 + .46 * smooth((t + .9) / 1.1))
         self.spin.default_value = (0, 0, t * .5 + 1.2 * smooth((t - 2.6) / .9))
         flash = math.exp(-max(0, t - self.BURST) * 6) if t >= self.BURST else .12 * smooth((t - .6) / .45)
         self.heart.energy = 900 * flash
@@ -696,9 +703,26 @@ class Film:
         for o in self.real:
             o.hide_render = t < self.SOLID - .03
 
-    def frame(self, t):
+    def frame(self, f):
+        t = f / FPS - self.LEAD
         self.liquid(t)
-        self.still_part(t)
+        # The way in is fast enough to need blur, and blur needs the camera on
+        # either side of the frame.
+        fast = f / FPS < 3.6
+        s.render.use_motion_blur = fast
+        s.render.motion_blur_shutter = .35
+        cam.animation_data_clear()
+        cam.data.animation_data_clear()
+        for g in ((f - 1, f + 1, f) if fast else (f,)):
+            self.still_part(g / FPS - self.LEAD)
+            far = self.dive.frame(g / FPS, cam)
+            if fast:
+                cam.keyframe_insert('location', frame=g)
+                cam.keyframe_insert('rotation_euler', frame=g)
+                cam.data.keyframe_insert('lens', frame=g)
+        s.frame_set(f)
+        self.dive.dress(f / FPS, far, cam)
+        self.o.hide_render = self.o.hide_render or f / FPS < 1.45
 
 
 if MODE == 'preview':
@@ -738,10 +762,10 @@ if MODE.startswith(('intro', 'story')):
     film = Film(n)
     s.cycles.samples = 40 if kind == 'intro' else 20
     s.cycles.max_bounces = 5
-    size(SHOTS[n], (1080 if n == 'hero' else 1280) if kind == 'intro' else (450 if n == 'hero' else 640))
+    size(SHOTS[n], (1440 if n == 'hero' else 1920) if kind == 'intro' else (450 if n == 'hero' else 640))
     folder = os.path.join(OUT, f'{kind}-{n}')
     os.makedirs(folder, exist_ok=True)
-    frames = range(int(span[0]), int(span[1])) if span else (0, 24, 48, 60, 64, 70, 84, 108, 132, 148, 162, 174, 186, 196, 206, 216, 230, 257)
+    frames = range(int(span[0]), int(span[1])) if span else (8, 26, 40, 50, 58, 66, 74, 82, 90, 100, 112, 124, 136, 148, 160, 170, 180, 192, 205, 226, 232)
     for f in frames:
-        film.frame(f / FPS)
+        film.frame(f)
         still(os.path.join(folder, f'{f:04d}.png'))

@@ -52,6 +52,7 @@ function intro() {
     if (root.dataset.intro !== 'wait' && root.dataset.intro !== 'play') return;
     clearTimeout(timer);
     clearTimeout(end);
+    clearTimeout(stall);
     root.dataset.intro = state;
     skips.forEach((name) => removeEventListener(name, skip));
     try {
@@ -68,15 +69,30 @@ function intro() {
   let timer = setTimeout(skip, 1200);
   skips.forEach((name) => addEventListener(name, skip, { passive: true }));
 
+  // A connection that cannot keep up gets the page, not a film that stutters:
+  // it may stand still for 300ms in all.
+  let stall: ReturnType<typeof setTimeout> | undefined;
+  let patience = 300;
+  let since = 0;
+  video.addEventListener('waiting', () => {
+    if (root.dataset.intro !== 'play') return;
+    clearTimeout(stall);
+    since = performance.now();
+    stall = setTimeout(skip, patience);
+  });
   video.addEventListener('playing', () => {
+    clearTimeout(stall);
+    if (since) patience = Math.max(0, patience - (performance.now() - since));
+    since = 0;
     if (root.dataset.intro !== 'wait') return;
     clearTimeout(timer);
     root.dataset.intro = 'play';
-    end = setTimeout(() => finish('ended'), 4350);
+    end = setTimeout(() => finish('ended'), 7100);
   });
   video.addEventListener('ended', () => finish('ended'));
   const load = (codec: string) => {
-    video.src = `/3d/intro-${wide ? 'hero' : 'tall'}.${codec}.mp4`;
+    if (root.dataset.intro !== 'wait') return;
+    video.src = `/3d/dive-${wide ? 'hero' : 'tall'}.${codec}.mp4`;
     // Refused outright, as on an iPhone in low power mode. Anything else that
     // goes wrong arrives as an error event.
     video.play().catch((e) => e.name === 'NotAllowedError' && skip());
@@ -93,13 +109,27 @@ function intro() {
     load('h264');
   });
   video.muted = true;
-  // Not in Safari, nor any browser on an iPhone, which are Safari underneath:
-  // it can take seconds to find out that it cannot decode AV1 after all, and
-  // the screen is dark until then.
-  const av1 =
-    !/^Apple/.test(navigator.vendor) &&
-    video.canPlayType('video/mp4; codecs="av01.0.08M.10"') === 'probably';
-  load(av1 ? 'av1' : 'h264');
+  // AV1 is the sharper file, at 1440p sixty times a second. That is work for a
+  // chip, so it goes only to machines that have one for it; H.264 plays
+  // everywhere. Not in Safari, nor any browser on an iPhone, which are Safari
+  // underneath: it can take seconds to find out that it cannot decode AV1
+  // after all, and the screen is dark until then.
+  const old = () => load('h264');
+  // (connection.downlink is no help here: on a first visit it is a guess, and
+  // says 1.7 Mbps on a line a hundred times that.)
+  if (/^Apple/.test(navigator.vendor) || !navigator.mediaCapabilities) return old();
+  navigator.mediaCapabilities
+    .decodingInfo({
+      type: 'file',
+      video: {
+        contentType: 'video/mp4; codecs="av01.0.12M.10"',
+        width: wide ? 2560 : 1080,
+        height: wide ? 1440 : 1920,
+        bitrate: 9e6,
+        framerate: 60,
+      },
+    })
+    .then((can) => (can.smooth && can.powerEfficient ? load('av1') : old()), old);
 }
 
 export const INTRO_SCRIPT = `(${intro.toString()})()`;

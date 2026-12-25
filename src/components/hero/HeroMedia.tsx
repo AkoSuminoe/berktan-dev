@@ -49,48 +49,53 @@ export default function HeroMedia({
   const show = can && idle && !lost;
 
   return (
-    <div aria-hidden className="hero-media">
-      <div className="hero-frame" suppressHydrationWarning>
-        <div className="hero-stills" data-hidden={show && live}>
-          <motion.div style={{ opacity: closed }} className="absolute inset-0">
-            <picture>
-              <source media="(min-width: 1024px)" srcSet="/3d/laptop-hero.webp" />
-              <img src="/3d/laptop-tall.webp" alt="" fetchPriority="high" />
-            </picture>
-          </motion.div>
-          <motion.div
-            style={{ opacity: open }}
-            className="hero-open absolute inset-0"
-          >
-            <picture>
-              <source media="(min-width: 1024px)" srcSet="/3d/laptop-open.webp" />
-              <img
-                src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
-                alt=""
-              />
-            </picture>
-          </motion.div>
-        </div>
-        {show && (
-          <div className="hero-live" data-live={live}>
-            <LaptopCanvas
-              explode={explode}
-              onReady={() => setLive(true)}
-              onLost={() => {
-                setLive(false);
-                setLost(true);
-              }}
-            />
+    <>
+      <div aria-hidden className="hero-media">
+        <div className="hero-frame" suppressHydrationWarning>
+          <div className="hero-stills" data-hidden={show && live}>
+            <motion.div style={{ opacity: closed }} className="absolute inset-0">
+              <picture>
+                <source media="(min-width: 1024px)" srcSet="/3d/laptop-hero.webp" />
+                <img src="/3d/laptop-tall.webp" alt="" fetchPriority="high" />
+              </picture>
+            </motion.div>
+            <motion.div
+              style={{ opacity: open }}
+              className="hero-open absolute inset-0"
+            >
+              <picture>
+                <source media="(min-width: 1024px)" srcSet="/3d/laptop-open.webp" />
+                <img
+                  src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+                  alt=""
+                />
+              </picture>
+            </motion.div>
           </div>
-        )}
-        <video
-          className="hero-video"
-          muted
-          playsInline
-          preload="none"
-          suppressHydrationWarning
-        />
+          {show && (
+            <div className="hero-live" data-live={live}>
+              <LaptopCanvas
+                explode={explode}
+                onReady={() => setLive(true)}
+                onLost={() => {
+                  setLive(false);
+                  setLost(true);
+                }}
+              />
+            </div>
+          )}
+          <video
+            className="hero-video"
+            muted
+            playsInline
+            preload="none"
+            suppressHydrationWarning
+          />
+        </div>
       </div>
-    </div>
+      <span aria-hidden className="hero-skip">
+        Press anywhere to skip
+      </span>
+    </>
   );
 }

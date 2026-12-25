@@ -370,14 +370,14 @@ html[data-intro='play'] .hero-video {
   transition: none;
 }
 
-/* The droplets are together again after 2.6s; on a phone the frame then travels
+/* The droplets are together again after 5.35s; on a phone the frame then travels
    to its place while the film's camera does the same. Until that moment the
    film has the whole screen, so nothing fades its edges. */
 html[data-intro='wait'] .hero-frame {
   transform: translateY(var(--intro-y, 0)) scale(var(--intro-s, 1));
 }
 html[data-intro='play'] .hero-frame {
-  animation: hero-settle 1300ms var(--ease-in-out-strong) 2600ms both;
+  animation: hero-settle 1300ms var(--ease-in-out-strong) 5350ms both;
 }
 @media (max-width: 1023px) {
   html[data-intro='wait'] .hero-video {
@@ -385,9 +385,45 @@ html[data-intro='play'] .hero-frame {
     mask-image: none;
   }
   html[data-intro='play'] .hero-video {
-    animation: hero-edges 2ms linear 2640ms both;
+    animation: hero-edges 2ms linear 5390ms both;
   }
 }
+/* Any press ends the film; this only says so. */
+.hero-skip {
+  display: none;
+}
+html[data-intro='play'] .hero-skip {
+  position: fixed;
+  top: max(1.25rem, env(safe-area-inset-top));
+  right: 1.25rem;
+  z-index: 60;
+  display: block;
+  border-radius: 999px;
+  background: rgb(5 5 6 / 0.55);
+  padding: 0.5rem 0.875rem;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  pointer-events: none;
+  animation: hero-skip 5100ms ease 700ms both;
+}
+/* From here up the menu is along the top, and what is playing sits bottom right. */
+@media (min-width: 768px) {
+  html[data-intro='play'] .hero-skip {
+    inset: auto auto 1.25rem 1.25rem;
+  }
+}
+@keyframes hero-skip {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  92% {
+    opacity: 1;
+  }
+}
+
 @keyframes hero-edges {
   from {
     -webkit-mask-image: none;
@@ -411,12 +447,12 @@ html[data-intro='play'] .hero-frame {
 }
 html[data-intro='play'],
 html[data-intro='ended'] {
-  --hero-base: 3450ms;
+  --hero-base: 6200ms;
 }
 @media (min-width: 1024px) {
   html[data-intro='play'],
   html[data-intro='ended'] {
-    --hero-base: 3150ms;
+    --hero-base: 5900ms;
   }
 }
 html[data-intro='wait'] .hero-line {
