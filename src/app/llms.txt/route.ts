@@ -1,5 +1,6 @@
 import { siteConfig, isProfileLink } from '@/lib/site-config';
 import { cv } from '@/lib/cv';
+import { faq } from '@/lib/faq';
 import { caseStudies } from '@/lib/case-studies';
 import { SITE_URL } from '@/lib/seo';
 
@@ -45,6 +46,12 @@ export function GET() {
     ...caseStudies.map(
       (study) => `- [${study.name}](${absolute(`/work/${study.slug}`)}): ${study.tagline}`
     ),
+    '',
+    '## Questions hiring teams ask',
+    // The last one only makes sense on the page it points around.
+    ...faq
+      .filter((item) => item.id !== 'process')
+      .flatMap((item) => ['', `### ${item.question}`, item.answer]),
     '',
     '## Profiles',
     ...siteConfig.socialLinks

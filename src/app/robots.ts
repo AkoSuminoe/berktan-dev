@@ -9,14 +9,42 @@ import { SITE_URL } from '@/lib/seo';
  * /api/ is disallowed because it serves JSON that has nothing to rank and no
  * noindex header of its own.
  */
+const rules = { allow: '/', disallow: ['/api/'] };
+
+/*
+ * The AI answer engines, by name. `*` already lets them in; naming them says it
+ * is on purpose, and keeps them in if `*` is ever tightened. A crawler that
+ * finds its own name ignores `*`, hence the same rules again.
+ */
+const AI_CRAWLERS = [
+  // ChatGPT: search, a page somebody asks about, training.
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'GPTBot',
+  // Claude: the same three.
+  'Claude-SearchBot',
+  'Claude-User',
+  'ClaudeBot',
+  // Perplexity.
+  'PerplexityBot',
+  'Perplexity-User',
+  // Gemini and Apple Intelligence. Google Search and Siri use `*`.
+  'Google-Extended',
+  'Applebot-Extended',
+  // Copilot answers from Bing's index.
+  'bingbot',
+  // DuckDuckGo, Mistral, Meta, and Common Crawl, which many models read.
+  'DuckAssistBot',
+  'MistralAI-User',
+  'meta-externalagent',
+  'CCBot',
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: ['/api/'],
-      },
+      { userAgent: '*', ...rules },
+      { userAgent: AI_CRAWLERS, ...rules },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
