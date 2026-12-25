@@ -16,7 +16,11 @@ type IndexableRoute = {
  */
 const STATIC_ROUTES: IndexableRoute[] = [
   { path: '/', priority: 1, changeFrequency: 'weekly' },
-  { path: '/work', priority: 0.9, changeFrequency: 'monthly' },
+  { path: '/work', priority: 0.9, changeFrequency: 'weekly' },
+  { path: '/about', priority: 0.8, changeFrequency: 'monthly' },
+  { path: '/lab', priority: 0.7, changeFrequency: 'monthly' },
+  { path: '/contact', priority: 0.7, changeFrequency: 'yearly' },
+  { path: '/off-the-clock', priority: 0.4, changeFrequency: 'monthly' },
   /* Indexed on purpose: "Berktan Solmaz CV" is a query a recruiter types. */
   { path: '/cv', priority: 0.9, changeFrequency: 'monthly', lastModified: cv.updatedIso },
   { path: '/privacy', priority: 0.2, changeFrequency: 'yearly' },

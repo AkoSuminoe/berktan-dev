@@ -117,8 +117,9 @@ export const caseStudies: CaseStudy[] = [
     ],
     approach: [
       'Next.js App Router with React Server Components by default. Every animated piece is an isolated client leaf, which keeps the interactive surface small and leaves most of the page as plain server-rendered markup.',
-      'Scroll and pointer input never passes through React state per frame. Motion values drive transforms directly, and the magnetic dock measures item centres with offsetLeft rather than getBoundingClientRect, so a transformed element can never feed its own displacement back into the next calculation.',
-      'The preloader is CSS keyframes rather than Framer Motion. It plays while the page hydrates, which is exactly the moment the main thread cannot afford animation driven by requestAnimationFrame.',
+      'Scroll and pointer input never passes through React state per frame. Motion values drive transforms directly, and the 3D scenes read them inside their own render loop.',
+      'The opening is a short film rendered in Blender rather than live 3D. It plays while the page hydrates, which is exactly the moment the main thread cannot afford animation, and its last frame is the picture the hero already had.',
+      'Every live scene starts as a still image and only becomes 3D when it is close to the screen, on a machine that can draw it and for someone who has not asked for less motion. The models are built by scripts in the repository.',
       'External data is sanitised where it enters the app rather than where it is rendered. GitHub repository URLs and Spotify album art both pass through one URL guard in the fetch layer, because a repo homepage is free text its owner controls.',
       'The project feed is fetched on the server from the GitHub API and revalidated hourly, so the page stays static while the content stays current.',
     ],

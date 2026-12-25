@@ -87,9 +87,10 @@ The site is self-hosted on a Node server behind a Cloudflare Tunnel rather than 
 
 ### Motion System
 
-- **Preloader** is pure CSS (not Framer Motion) because it plays while React is hydrating. The wordmark "BERKTAN" animates letter by letter on a 44 ms stagger, then the veil recedes with a combined scale, blur and opacity dissolve.
+- **The opening** is a short film rendered in Blender. It plays while React is hydrating, the moment the main thread can least afford animation, and its last frame is the hero picture that was already there. It runs once per session and any scroll, key or press skips it.
+- **3D scenes** (three.js through React Three Fiber) start as still images. The live version loads only when it is near the screen, on a wide enough display with WebGL and without a reduced-motion or data-saver preference, and it stops drawing when it is off screen or the tab is hidden. The hobby room also runs on phones, after a press.
 - **`CinematicSection`** scroll-linked wrapper uses Framer motion values (`useScroll`, `useTransform`) so scrolling never triggers a React re-render.
-- **`MagneticDockItem`** implements Apple-Dock magnetic hover: cursor position lives in a `useMotionValue` on the parent, item positions are measured once per hover session, and the effect is suppressed for non-mouse pointers and under reduced motion.
+- **Small interactions** live in `components/ui`: a magnetic primary button, sliding pill tabs, press and hold, a draggable rail with momentum, and a search field that filters as it opens. All of them work from the keyboard and have a still version under reduced motion.
 - **`SpotlightCursor`** paints its gradient once and moves it with `translate3d`, compositor-only, with writes coalesced to one per animation frame.
 
 ### Design System
@@ -113,7 +114,7 @@ The site is self-hosted on a Node server behind a Cloudflare Tunnel rather than 
 - `src/lib/url.ts` is a single trust boundary that sanitises every external URL. URLs arriving from third-party APIs are validated to `http:` or `https:` in the fetch layer, preventing a `javascript:` URL from being rendered into an `href`.
 - The contact endpoint treats the browser as untrusted: types, lengths and the email pattern are all re-checked on the server, and provider errors are logged for the operator but returned to the client as a generic code, since they can name internal addresses and configuration.
 - `cf-connecting-ip` is trusted for rate limiting **only** because the origin is reachable exclusively through the Cloudflare Tunnel. Exposing the port directly would let a client set that header freely and the limiter would need replacing.
-- Analytics is cookieless, so the site sets nothing on a visitor's device and needs no consent banner. The Cloudflare beacon token is `NEXT_PUBLIC_` because it is a site identifier rather than a credential; no secret is ever given that prefix.
+- Analytics is cookieless, and nothing on the site tracks a visitor, so there is no consent banner. What is stored (Cloudflare's `cf_clearance`, a session flag for the opening film, the heart on a case study) is listed on `/privacy`. The Cloudflare beacon token is `NEXT_PUBLIC_` because it is a site identifier rather than a credential; no secret is ever given that prefix.
 
 ### DOOM Easter Egg
 
@@ -233,22 +234,30 @@ src/
     layout.tsx               root layout, fonts, ambient background layers, metadata
     page.tsx                 home page composition
     not-found.tsx            custom 404
-    globals.css              design tokens, glass surfaces, preloader, ambient field
+    globals.css              design tokens, glass surfaces, hero film, ambient field
     robots.ts                generated robots.txt
     sitemap.ts               generated sitemap.xml
     opengraph-image.png      committed social card, picked up by file convention
     api/contact/route.ts     validated, rate-limited contact endpoint
     api/spotify/route.ts     server-only Spotify proxy
-    work/page.tsx            case study index
+    work/page.tsx            case studies plus the live GitHub feed
     work/[slug]/page.tsx     individual case study
+    about/page.tsx           story, experience, skills, FAQ
+    lab/page.tsx             live demos
+    off-the-clock/page.tsx   hobbies
+    contact/page.tsx         contact form
     privacy/page.tsx         privacy policy
-    tokyo/page.tsx           private sub-page
   components/
     Hero.tsx                 landing hero with scroll-linked exit
     About.tsx
     SkillsMarquee.tsx        infinite CSS ticker of skills
     Experience.tsx           work history plus education
-    Projects.tsx             Server Component, case studies plus GitHub feed
+    HomeIntro.tsx            home page statement
+    FeaturedWork.tsx         case studies in a draggable rail
+    ContactCta.tsx           home page closing call to action
+    PageHeader.tsx           breadcrumb, title and lede for top-level pages
+    HashRedirect.tsx         sends old single-page anchors to their new pages
+    RepoFeed.tsx             Server Component, GitHub feed on /work
     ProjectsGrid.tsx         client-side sorting and the bento grid
     ProjectCard.tsx          individual repo card
     CaseStudyCard.tsx        shared card for the home page and /work
@@ -257,23 +266,30 @@ src/
     Contact.tsx              contact form, posts to the API
     ContactSuccessModal.tsx  success dialog
     LondonTime.tsx           live London clock and coordinates
-    MobileContactFab.tsx     mobile-only contact action
     SocialLinks.tsx          shared social link variants
     JsonLd.tsx               structured data emitter
     Analytics.tsx            Cloudflare Web Analytics beacon
     GodModeEgg.tsx           404 easter egg
     Footer.tsx
-    FloatingDock.tsx         fixed bottom navigation dock
-    MagneticDockItem.tsx     Apple-Dock style magnetic hover
+    nav/                     site menu: desktop bar, Work panel, mobile sheet
     NowPlaying.tsx           Spotify widget
-    Preloader.tsx            homepage intro veil
+    LikeHeart.tsx            a heart only your browser remembers
+    StudyScene.tsx           the picture or scene on each case study
+    three/                   shared canvas, capability gate, still-to-live frame
+    hero/                    laptop scene and the opening film
+    room/                    the hobby room and its six games
+    pc/                      the desktop on /lab
+    aimtrace/                the sample recording on the Volinor case study
+    journey/                 the road on /about, moved by scroll
+    lab/                     the autoscaler toy on /lab
+    cv/                      the CV sheet, its bent paper and the previews
+    whisper/                 subtitle demo and the scene above it
     SpotlightCursor.tsx      cursor-following light
     CinematicSection.tsx     scroll-linked section wrapper
     GlassCard.tsx            reusable glass surface
     DoomCard.tsx             DOOM easter egg
     Providers.tsx            Framer MotionConfig wrapper
-    tokyo/                   components for the private sub-page
-    ui/                      small shadcn-style primitives (button, card)
+    ui/                      small primitives and interactions
   hooks/
     useNowPlaying.ts         polling hook for the Spotify widget
   lib/
@@ -283,16 +299,22 @@ src/
     seo.ts                   titles, descriptions, canonicals, keywords
     jsonld.ts                structured data builders and serialiser
     case-studies.ts          case study content
+    navigation.ts            top-level pages, read by both menus
+    hobbies.ts               off-the-clock content
+    journey.ts               the stops on the /about road
+    stills.ts                the pictures the 3D scenes start as
+    pc-parts.ts              names and notes for the desktop's parts
     faq.ts                   recruiter questions and answers
     site-config.ts           all personal content in one typed file
-    tokyo-itinerary.ts       data for the private sub-page
     utils.ts                 cn() class merge helper
   assets/
     Inter-SemiBold.ttf       used only by the social card generator
 scripts/
   generate-og.mjs            renders the committed social cards
+  blender/                   Python that builds every 3D model, and the packer
 public/
-  og/                        generated social cards for /work and case studies
+  3d/                        packed models, stills and the opening film
+  og/                        generated social cards for pages and case studies
   doom.jsdos                 self-hosted DOOM shareware bundle
 ```
 
@@ -343,7 +365,7 @@ ingress:
     service: http://localhost:3000
 ```
 
-Chrome rendered by the root layout needs care under this arrangement. Every dock and footer navigation href is a `/#section` fragment, and a fragment never reaches the server, so on the subdomain those requests arrive as `/` and would land on the demo with a hash matching nothing. `useApexOrigin` resolves the correct origin in the browser, because middleware cannot tell the two cases apart. It returns an empty string during server rendering so hydration matches; reading the `Host` header instead would make the root layout dynamic and opt the whole site out of static generation.
+Chrome rendered by the root layout needs care under this arrangement. Every menu href is root-relative, and on the subdomain `/` is the demo rather than the home page. `useApexOrigin` resolves the correct origin in the browser. It returns an empty string during server rendering so hydration matches; reading the `Host` header instead would make the root layout dynamic and opt the whole site out of static generation.
 
 ### Social cards
 

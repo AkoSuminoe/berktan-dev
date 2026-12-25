@@ -1,4 +1,4 @@
-import { ArrowUpRight, Download, Github, Linkedin, Mail, MapPin } from 'lucide-react';
+import { ArrowUpRight, Download, Eye, Github, Linkedin, Mail, MapPin } from 'lucide-react';
 import {
   cv,
   evidencedSkillIds,
@@ -6,6 +6,7 @@ import {
   type CvStatus,
 } from '@/lib/cv';
 import pdfMeta from '@/lib/cv-pdf.json';
+import CvDesk from '@/components/cv/CvDesk';
 import CvTrace, { type TraceGroup } from '@/components/cv/CvTrace';
 
 /*
@@ -26,8 +27,11 @@ import CvTrace, { type TraceGroup } from '@/components/cv/CvTrace';
  *   rows. That keeps DOM, reading and focus order identical to what a phone
  *   shows, instead of sending a keyboard user through 25 skills before the
  *   first job.
- * - "Stack, with receipts": the rail is the only client code on the page
- *   (CvTrace). Pressing a skill lights the entries that evidence it and lists
+ * - The paper (CvDesk): from xl up, a sheet of A4 in 3D stands beside the CV
+ *   and a preview tab opens in front of it when an entry with one is hovered.
+ *   It is last in the DOM and adds nothing the text does not say. Narrower
+ *   screens get no paper; their Preview buttons open inside the entry.
+ * - "Stack, with receipts": the rail is CvTrace. Pressing a skill lights the entries that evidence it and lists
  *   them as jump links. Nothing is ever hidden or dimmed, so Ctrl+F, print and
  *   contrast are untouched.
  */
@@ -83,10 +87,50 @@ function Bullet({ children }: { children: React.ReactNode }) {
 const focusRing =
   'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow/60 focus-visible:ring-offset-4 focus-visible:ring-offset-abyss';
 
-function Evidence({ items, owner }: { items?: CvEvidence[]; owner: string }) {
-  if (!items?.length) return null;
+/** Entries that have something to show. Same ids as in previews.tsx. */
+const PREVIEWED = new Set(['volinor-backend', 'wattscale', 'berktan-dev', 'vigil', 'whisper', 'cs2', 'radarwake']);
+
+/** Words worth explaining where they stand, in the one entry that uses them. */
+const TERMS: Record<string, string> = { PPO: 'ppo', Kepler: 'kepler' };
+
+function withTerms(text: string) {
+  return text.split(/\b(PPO|Kepler)\b/).map((part, i) =>
+    TERMS[part] ? (
+      <button
+        key={i}
+        type="button"
+        data-preview={TERMS[part]}
+        data-preview-pin={TERMS[part]}
+        aria-expanded="false"
+        className="cv-term"
+      >
+        {part}
+      </button>
+    ) : (
+      part
+    ),
+  );
+}
+
+function Evidence({ items = [], owner, id }: { items?: CvEvidence[]; owner: string; id: string }) {
+  const preview = PREVIEWED.has(id);
+  if (!items.length && !preview) return null;
   return (
     <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+      {preview && (
+        <li className="cv-actions">
+          <button
+            type="button"
+            data-preview-pin={id}
+            aria-expanded="false"
+            aria-label={`Preview ${owner}`}
+            className="cv-peek"
+          >
+            <Eye aria-hidden className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Preview
+          </button>
+        </li>
+      )}
       {items.map((item) => {
         const internal = item.href.startsWith('/');
         return (
@@ -140,7 +184,9 @@ function Entry({
   evidence?: CvEvidence[];
 }) {
   return (
-    <article id={`cv-${id}`} data-uses={uses.join(' ')} className="cv-entry relative scroll-mt-28">
+    <article id={`cv-${id}`} data-uses={uses.join(' ')} className="cv-entry relative scroll-mt-28"
+      data-preview={PREVIEWED.has(id) ? id : undefined}
+    >
       {/* Lit by CvTrace when a pressed skill is evidenced here. */}
       <span aria-hidden className="cv-trace-bar" />
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
@@ -158,11 +204,14 @@ function Entry({
       {bullets.length > 0 && (
         <ul className="mt-3 space-y-2">
           {bullets.map((b) => (
-            <Bullet key={b}>{b}</Bullet>
+            <Bullet key={b}>{id === 'wattscale' ? withTerms(b) : b}</Bullet>
           ))}
         </ul>
       )}
-      <Evidence items={evidence} owner={title.split(',')[0]} />
+      <Evidence items={evidence} owner={title.split(',')[0]} id={id} />
+      {PREVIEWED.has(id) && (
+        <div data-preview-slot={id === 'wattscale' ? 'wattscale ppo kepler' : id} className="cv-actions" />
+      )}
     </article>
   );
 }
@@ -221,9 +270,9 @@ function traceGroups(): TraceGroup[] {
 
 export default function CvSheet() {
   return (
-    <div className="cv-sheet">
+    <div className="cv-sheet xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:gap-x-12">
       {/* ------------------------------------------------------------ header */}
-      <header>
+      <header className="xl:col-start-1">
         <h1 className="text-4xl font-semibold leading-[1.02] tracking-tighter text-ink sm:text-5xl lg:text-[3.5rem]">
           {cv.name}.
         </h1>
@@ -304,12 +353,12 @@ export default function CvSheet() {
       </header>
 
       {/* ------------------------------------------------------------- brief */}
-      <div className="bezel mt-8 !rounded-2xl !p-1">
-        <dl className="bezel-core grid grid-cols-2 gap-x-6 gap-y-5 !rounded-[12px] px-5 py-4 sm:px-7 sm:py-5 lg:grid-cols-4 lg:gap-x-0">
+      <div className="bezel mt-8 !rounded-2xl !p-1 xl:col-start-1">
+        <dl className="bezel-core grid grid-cols-2 gap-x-6 gap-y-5 !rounded-[12px] px-5 py-4 sm:px-7 sm:py-5 lg:grid-cols-4 lg:gap-x-0 xl:grid-cols-2 xl:gap-x-6">
           {cv.brief.map((item) => (
             <div
               key={item.label}
-              className="min-w-0 lg:pl-7 lg:shadow-[inset_1px_0_0_0_rgba(255,255,255,0.06)] lg:first:pl-0 lg:first:shadow-none"
+              className="min-w-0 lg:pl-7 lg:shadow-[inset_1px_0_0_0_rgba(255,255,255,0.06)] lg:first:pl-0 lg:first:shadow-none xl:pl-0 xl:shadow-none"
             >
               <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-dim">
                 {item.label}
@@ -324,7 +373,7 @@ export default function CvSheet() {
       {/* ------------------------------------------------------------ ledger */}
       <div
         id="cv-ledger"
-        className="mt-14 grid grid-cols-1 gap-y-14 lg:mt-20 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-x-16"
+        className="mt-14 grid grid-cols-1 gap-y-14 lg:mt-20 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-x-16 xl:col-start-1 xl:mt-16 xl:grid-cols-[13.5rem_minmax(0,1fr)] xl:gap-x-11"
       >
         <Section id="experience" label="Experience">
           <div className="space-y-9">
@@ -405,6 +454,8 @@ export default function CvSheet() {
           <p className="text-[14.5px] leading-[1.62] text-ink-dim">{cv.interests}</p>
         </Section>
       </div>
+
+      <CvDesk />
     </div>
   );
 }

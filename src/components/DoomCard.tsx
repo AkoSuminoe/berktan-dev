@@ -1,8 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Gamepad2, X } from 'lucide-react';
+import * as stills from '@/lib/stills';
 import GlassCard from '@/components/GlassCard';
 
 /*
@@ -56,7 +58,10 @@ function loadJsDos(): Promise<void> {
     css.href = JSDOS_CSS;
     css.integrity = JSDOS_CSS_SRI;
     css.crossOrigin = 'anonymous';
-    document.head.appendChild(css);
+    // First in the head. This file is a Tailwind build of its own, and loaded
+    // last its plain `.hidden` and `.w-full` beat our `lg:` variants, which
+    // took the navigation down with them once DOOM had been opened.
+    document.head.prepend(css);
 
     const script = document.createElement('script');
     script.src = JSDOS_JS;
@@ -137,8 +142,13 @@ export default function DoomCard() {
     <>
       <GlassCard className="h-full">
         <div className="flex h-full flex-col">
-          <Gamepad2 className="h-5 w-5 text-glow" strokeWidth={1.5} />
-          <h3 className="mt-5 text-lg font-semibold tracking-tight text-ink">
+          <Image
+            src={stills.crt}
+            alt=""
+            sizes="(min-width: 1024px) 400px, 90vw"
+            className="mx-auto -mt-2 mb-6 h-auto w-full max-w-[24rem]"
+          />
+          <h3 className="text-lg font-semibold tracking-tight text-ink">
             Yes, this portfolio runs DOOM.
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-dim">
@@ -181,66 +191,72 @@ export default function DoomCard() {
                 transition: { duration: 0.22, ease: EASE_OUT },
               }}
               transition={{ duration: 0.42, ease: [0.32, 0.72, 0, 1] }}
-              className="w-full max-w-4xl"
+              role="dialog"
+              aria-modal="true"
+              aria-label="DOOM (1993, shareware)"
+              className="w-full max-w-[min(56rem,calc((100svh-8rem)*8/7))]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="bezel">
-                <div className="bezel-core overflow-hidden p-0">
-                  <div className="flex items-center justify-between px-5 py-3 shadow-[0_1px_0_0_rgba(255,255,255,0.06)]">
-                    <p className="text-sm font-medium text-ink">
-                      DOOM{' '}
-                      <span className="text-ink-faint">(1993, shareware)</span>
-                    </p>
-                    <button
-                      onClick={() => setOpen(false)}
-                      aria-label="Close DOOM"
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-ink-dim transition-colors duration-300 hover:text-ink"
-                    >
-                      <X className="h-4 w-4" strokeWidth={1.5} />
-                    </button>
-                  </div>
-
-                  <div className="relative aspect-[4/3] w-full bg-black">
-                    <div ref={mountRef} className="absolute inset-0" />
-                    {status === 'loading' && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <p className="animate-pulse text-sm text-ink-dim">
-                          Booting DOOM…
-                        </p>
-                      </div>
-                    )}
-                    {status === 'error' && (
-                      <div className="absolute inset-0 flex items-center justify-center px-8 text-center">
-                        <p className="text-sm text-ink-dim">
-                          The emulator could not load. Check your connection
-                          and try again.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Keyboard legend */}
-                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-5 py-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
-                    {LEGEND.map((item, i) => (
-                      <span
-                        key={item.action}
-                        className="flex items-center gap-3"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <kbd className="rounded-[4px] bg-gradient-to-b from-white/[0.08] to-white/[0.03] px-1.5 py-0.5 font-mono text-[10.5px] tracking-tight text-ink-dim shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),inset_0_0_0_1px_rgba(255,255,255,0.06),0_1px_1px_-1px_rgba(0,0,0,0.6)]">
-                            {item.keys}
-                          </kbd>
-                          <span className="text-[11px] tracking-tight text-ink-faint">
-                            {item.action}
-                          </span>
-                        </span>
-                        {i < LEGEND.length - 1 && (
-                          <span className="text-ink-faint/60">·</span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
+              {/* The game sits behind the picture of a monitor whose screen is
+                  a real hole. The numbers are printed by scripts/blender/lab.py.
+                  On a phone the frame would cost a third of the game, so it is
+                  left out. */}
+              <div className="relative sm:aspect-[8/7]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-black sm:absolute sm:left-[16.2%] sm:top-[14.2%] sm:h-[58.3%] sm:w-[67.6%] sm:rounded-[4%/5%]">
+                  <div ref={mountRef} className="absolute inset-0" />
+                  {status === 'loading' && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <p className="animate-pulse text-sm text-ink-dim">
+                        Booting DOOM…
+                      </p>
+                    </div>
+                  )}
+                  {status === 'error' && (
+                    <div className="absolute inset-0 flex items-center justify-center px-8 text-center">
+                      <p className="text-sm text-ink-dim">
+                        The emulator could not load. Check your connection and
+                        try again.
+                      </p>
+                    </div>
+                  )}
                 </div>
+                <Image
+                  src={stills.crtFront}
+                  alt=""
+                  fill
+                  sizes="900px"
+                  priority
+                  className="pointer-events-none hidden select-none sm:block"
+                />
+                <button
+                  onClick={() => setOpen(false)}
+                  aria-label="Close DOOM"
+                  className="absolute -top-12 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.1] text-ink-dim transition-colors duration-300 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow/60 sm:-right-2 sm:top-0"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+              </div>
+
+              {/* Keyboard legend */}
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-5 py-4">
+                {LEGEND.map((item, i) => (
+                  <span
+                    key={item.action}
+                    className="flex items-center gap-3"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <kbd className="rounded-[4px] bg-gradient-to-b from-white/[0.08] to-white/[0.03] px-1.5 py-0.5 font-mono text-[10.5px] tracking-tight text-ink-dim shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),inset_0_0_0_1px_rgba(255,255,255,0.06),0_1px_1px_-1px_rgba(0,0,0,0.6)]">
+                        {item.keys}
+                      </kbd>
+                      <span className="text-[11px] tracking-tight text-ink-faint">
+                        {item.action}
+                      </span>
+                    </span>
+                    {i < LEGEND.length - 1 && (
+                      <span className="text-ink-faint/60">·</span>
+                    )}
+                  </span>
+                ))}
               </div>
             </motion.div>
           </motion.div>

@@ -4,7 +4,7 @@ import { siteConfig } from '@/lib/site-config';
 import { buildBreadcrumbGraph, type JsonLdGraph } from '@/lib/jsonld';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import JsonLd from '@/components/JsonLd';
-import SubtitleDemo from '@/components/whisper/SubtitleDemo';
+import WhisperDemo from '@/components/whisper/WhisperDemo';
 import { WHISPER_URL } from '@/lib/whisper';
 import CinematicSection from '@/components/CinematicSection';
 import Footer from '@/components/Footer';
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 
 const CRUMBS = [
   { name: 'Home', path: '/' },
-  { name: 'Work', path: '/work' },
+  { name: 'Lab', path: '/lab' },
   { name: 'Subtitle generator', path: '/whisper' },
 ];
 
@@ -80,7 +80,7 @@ export default function WhisperPage() {
                where "/" is the demo itself rather than the site root. */
             items={[
               { label: 'Home', href: 'https://berktan.dev' },
-              { label: 'Work', href: 'https://berktan.dev/work' },
+              { label: 'Lab', href: 'https://berktan.dev/lab' },
               { label: 'Subtitle generator' },
             ]}
           />
@@ -102,8 +102,8 @@ export default function WhisperPage() {
       </section>
 
       <CinematicSection>
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-16 sm:py-20">
-          <SubtitleDemo />
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 pb-16 pt-6 sm:pb-20">
+          <WhisperDemo />
 
           <div className="mt-16 space-y-5 text-sm leading-relaxed text-ink-dim">
             <h2 className="text-xs font-medium uppercase tracking-[0.18em] text-ink-faint">
@@ -130,7 +130,7 @@ export default function WhisperPage() {
         </div>
       </CinematicSection>
 
-      {/* Served from whisper.berktan.dev, where a bare "/#contact" would
+      {/* Served from whisper.berktan.dev, where a bare "/contact" would
           resolve against this hostname rather than the main site. */}
       <Footer origin="https://berktan.dev" />
     </>

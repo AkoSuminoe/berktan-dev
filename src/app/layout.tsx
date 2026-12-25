@@ -1,20 +1,27 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Geist_Mono } from 'next/font/google';
 import './globals.css';
-import FloatingDock from '@/components/FloatingDock';
+import SiteMenu from '@/components/nav/SiteMenu';
 import SpotlightCursor from '@/components/SpotlightCursor';
 import Providers from '@/components/Providers';
-import Preloader from '@/components/Preloader';
 import NowPlaying from '@/components/NowPlaying';
 import Analytics from '@/components/Analytics';
-import MobileContactFab from '@/components/MobileContactFab';
 import RouteGate from '@/components/RouteGate';
 import { siteConfig } from '@/lib/site-config';
+import { caseStudies } from '@/lib/case-studies';
 import { buildMetadata, DEFAULT_TITLE, SITE_URL } from '@/lib/seo';
 
-/* Routes that are documents: no Spotify pill, no floating contact button.
-   The dock stays, because on a subpage it is the only navigation. */
+/* Routes that are documents: no Spotify pill. The menu stays, because it is
+   the only navigation. */
 const DOCUMENT_ROUTES = ['/cv'] as const;
+
+/* Cut down here, on the server, so the case study text itself never ships in
+   the client bundle of every page. */
+const WORK_MENU = caseStudies.map((study) => ({
+  slug: study.slug,
+  name: study.name,
+  note: study.stack.slice(0, 3).join(', '),
+}));
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const geistMono = Geist_Mono({
@@ -56,7 +63,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${geistMono.variable} font-sans grain`}
         suppressHydrationWarning
@@ -75,15 +82,12 @@ export default function RootLayout({
         </div>
         <SpotlightCursor />
         <Providers>
-          <Preloader />
           <RouteGate hideOn={DOCUMENT_ROUTES}>
             <NowPlaying />
           </RouteGate>
+          {/* Before main, so it is first in the tab order as it is on screen. */}
+          <SiteMenu works={WORK_MENU} />
           <main className="relative z-10">{children}</main>
-          <FloatingDock />
-          <RouteGate hideOn={DOCUMENT_ROUTES}>
-            <MobileContactFab />
-          </RouteGate>
         </Providers>
         <Analytics />
       </body>

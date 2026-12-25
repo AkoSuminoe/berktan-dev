@@ -38,7 +38,10 @@ export function GET() {
     '## Pages',
     `- [CV](${absolute('/cv')}): the full CV as a page`,
     `- [CV as PDF](${absolute(cv.pdfPath)}): one page, updated ${cv.updated}`,
-    `- [Selected work](${absolute('/work')}): case studies`,
+    `- [About](${absolute('/about')}): experience, education, skills and answers for hiring teams`,
+    `- [Lab](${absolute('/lab')}): live demos`,
+    `- [Contact](${absolute('/contact')}): contact form`,
+    `- [Selected work](${absolute('/work')}): case studies and public GitHub repositories`,
     ...caseStudies.map(
       (study) => `- [${study.name}](${absolute(`/work/${study.slug}`)}): ${study.tagline}`
     ),

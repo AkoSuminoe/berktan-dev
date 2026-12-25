@@ -38,10 +38,10 @@ export default function GodModeEgg() {
       {found && (
         <motion.div
           /*
-           * Same spring as the FloatingDock entrance. It carries a little
+           * A spring that arrives like chrome. It carries a little
            * bounce, which the motion grammar normally reserves for gestures
-           * that had momentum. It is earned here for the same reason the dock
-           * earns it: this is a discrete arrival the user deliberately
+           * that had momentum. It is earned here for the same reason the menu
+           * sheet earns it: this is a discrete arrival the user deliberately
            * triggered, not a hover and not a fade-in.
            */
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
@@ -54,7 +54,7 @@ export default function GodModeEgg() {
           className="mt-10"
         >
           <Link
-            href="/#experience"
+            href="/lab#doom"
             className="group inline-flex items-center gap-3 rounded-full bg-glow/[0.12] py-2 pl-6 pr-2 text-sm font-medium text-glow shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),inset_0_0_0_1px_rgba(130,143,255,0.4)] transition-[transform,box-shadow] duration-[280ms] ease-out-strong hover:scale-[1.025] hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2),inset_0_0_0_1px_rgba(130,143,255,0.65)] active:scale-[0.975] active:duration-[120ms]"
           >
             God mode. Go play DOOM

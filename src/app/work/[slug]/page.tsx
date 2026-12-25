@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import { buildMetadata } from '@/lib/seo';
 import { caseStudies, getCaseStudy } from '@/lib/case-studies';
 import { buildBreadcrumbGraph, buildCaseStudyGraph } from '@/lib/jsonld';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import JsonLd from '@/components/JsonLd';
 import CinematicSection from '@/components/CinematicSection';
+import StudyScene from '@/components/StudyScene';
+import LikeHeart from '@/components/LikeHeart';
 import Footer from '@/components/Footer';
+import Magnetic from '@/components/ui/Magnetic';
+import Pill from '@/components/ui/Pill';
 
 /* Every study is known at build time, so all three prerender. */
 export function generateStaticParams() {
@@ -127,6 +129,8 @@ export default async function CaseStudyPage({ params }: PageProps) {
           </div>
         </header>
 
+        <StudyScene slug={study.slug} />
+
         <CinematicSection>
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
             <div className="space-y-16 sm:space-y-20">
@@ -169,47 +173,31 @@ export default async function CaseStudyPage({ params }: PageProps) {
                   <h2 className="text-xs font-medium uppercase tracking-[0.18em] text-ink-faint">
                     Links
                   </h2>
-                  <div className="mt-6 space-y-4">
+                  <div className="mt-6 flex flex-wrap gap-3">
                     {study.links.map((link) => (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group flex w-max items-center gap-2 text-sm font-medium text-glow transition-colors duration-[280ms] ease-out-strong hover:text-ink"
-                      >
+                      <Pill key={link.href} href={link.href} external>
                         {link.label}
-                        <ArrowUpRight
-                          className="h-3.5 w-3.5 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                          strokeWidth={1.5}
-                        />
-                      </a>
+                      </Pill>
                     ))}
                   </div>
                 </section>
               )}
             </div>
 
+            <div className="-ml-3 mt-16 sm:mt-20">
+              <LikeHeart slug={study.slug} />
+            </div>
+
             {/* The page ends pointing somewhere, never at a dead stop. */}
-            <div className="mt-20 flex flex-wrap items-center gap-4 pt-12 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
-              <Link
-                href="/#contact"
-                className="group inline-flex items-center gap-3 rounded-full bg-ink py-2 pl-6 pr-2 text-sm font-medium text-abyss transition-transform duration-[280ms] ease-out-strong hover:scale-[1.025] active:scale-[0.975] active:duration-[120ms]"
-              >
-                Get in touch
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
-                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-                </span>
-              </Link>
-              <Link
-                href="/work"
-                className="group inline-flex items-center gap-3 rounded-full bg-white/[0.045] py-2 pl-6 pr-2 text-sm font-medium text-ink shadow-[inset_0_1px_0_0_rgba(255,255,255,0.09),inset_0_0_0_1px_rgba(255,255,255,0.05)] transition-[transform,box-shadow] duration-[280ms] ease-out-strong hover:scale-[1.025] hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16),inset_0_0_0_1px_rgba(255,255,255,0.1)] active:scale-[0.975] active:duration-[120ms]"
-              >
+            <div className="mt-10 flex flex-wrap items-center gap-4 pt-12 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+              <Magnetic>
+                <Pill href="/contact" tone="light">
+                  Get in touch
+                </Pill>
+              </Magnetic>
+              <Pill href="/work" arrow="on">
                 All work
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] transition-transform duration-[280ms] ease-out-strong group-hover:translate-x-px group-hover:scale-105">
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                </span>
-              </Link>
+              </Pill>
             </div>
           </div>
         </CinematicSection>

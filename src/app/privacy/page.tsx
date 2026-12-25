@@ -10,7 +10,7 @@ import Footer from '@/components/Footer';
 export const metadata: Metadata = buildMetadata({
   title: 'Privacy',
   description:
-    'How berktan.dev handles the small amount of data it collects: the contact form, cookieless analytics, and server logs. UK GDPR.',
+    'How berktan.dev handles the small amount of data it collects: the contact form, cookieless analytics, what is stored on your device, and server logs. UK GDPR.',
   path: '/privacy',
 });
 
@@ -24,14 +24,18 @@ const CRUMBS = [
  *
  * Every processor named here is one the site actually uses. Nothing is
  * described that does not exist: there is no analytics cookie, no advertising
- * network, no tracking pixel and no third-party embed, so the policy says so
- * plainly instead of reciting boilerplate that would be false.
+ * network and no tracking pixel, so the policy says so plainly instead of
+ * reciting boilerplate that would be false.
+ *
+ * "What is stored on your device" has to match the code: `bs-intro` in
+ * hero/intro-script.ts, `liked:<slug>` in LikeHeart.tsx, and `cf_clearance`,
+ * which Cloudflare sets and this repo never touches.
  *
  * LAST_UPDATED is written by hand rather than derived from the build date. A
  * date that moves every time the site is rebuilt tells a reader nothing about
  * when the policy changed. Update it when the content changes.
  */
-const LAST_UPDATED = '27 August 2026';
+const LAST_UPDATED = '25 December 2026';
 
 type Section = { heading: string; body: string[] };
 
@@ -54,7 +58,14 @@ const SECTIONS: Section[] = [
     heading: 'Analytics',
     body: [
       'Visits are counted with Cloudflare Web Analytics. It is cookieless: it sets nothing on your device, does not fingerprint your browser, and cannot follow you to another site. What it reports back to me is aggregate, along the lines of how many people opened a page and roughly where in the world they were.',
-      'Because none of that identifies you, this site shows no cookie banner. There is nothing to consent to.',
+    ],
+  },
+  {
+    heading: 'What is stored on your device',
+    body: [
+      'One cookie, called cf_clearance. Cloudflare sets it when it checks that a visitor is a person and not a bot, so that it does not have to check again on every page. It lasts up to a year and it is there to protect the site, not to follow you.',
+      'Two small notes that never leave your browser. One, bs-intro, remembers that you have seen the opening animation so it does not play twice, and it goes when you close the tab. The other is written only if you press the heart on a case study, so that it is still full when you come back. It stays until you press the heart again or clear your browser data.',
+      'That is the whole list. None of it is used for advertising or to recognise you on another site, which is why there is no cookie banner here.',
     ],
   },
   {
@@ -67,6 +78,7 @@ const SECTIONS: Section[] = [
   {
     heading: 'Third-party content',
     body: [
+      'The contact form and the subtitle generator use Cloudflare Turnstile to keep bots out. On those pages your browser loads it from challenges.cloudflare.com, and Cloudflare looks at technical signals from your browser and your IP address to decide whether you are a person.',
       'The project list is fetched from the GitHub API and the now-playing widget from the Spotify API. Both calls are made by the server using my own credentials, not by your browser, so neither service sees your visit or receives anything about you.',
       'Fonts are served from this domain rather than from a font CDN, so loading the page does not announce you to a third party.',
       'The DOOM easter egg follows the same rule: the emulator and the game are served from this domain, not from js-dos.com, and nothing loads unless you choose to start it.',

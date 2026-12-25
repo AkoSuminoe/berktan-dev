@@ -17,7 +17,8 @@ const BAR_COUNT = 4;
 const SPOTIFY_GREEN = '#1DB954';
 
 /*
- * Floating glass media pill, fixed to the top-right corner on md+ screens.
+ * Floating glass media pill, fixed to the bottom-right corner on lg+ screens
+ * (the top edge belongs to the menu).
  * Renders nothing until the Spotify env vars are configured server-side.
  */
 export default function NowPlaying() {
@@ -30,13 +31,12 @@ export default function NowPlaying() {
     <AnimatePresence>
       {show && (
         <motion.div
-          initial={{ opacity: 0, y: -12 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          /* Lands during the preloader veil's dissolve rather than after it,
-             matching Hero.tsx's base delay of 1.85s. */
+          exit={{ opacity: 0, y: 12 }}
+          /* After the opening film and the hero copy, never during. */
           transition={{ duration: 0.8, delay: 2, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed right-6 top-6 z-40 hidden md:block"
+          className="fixed bottom-6 right-6 z-40 hidden lg:block"
         >
           <div className="material rounded-full p-1">
             <div className="flex items-center gap-3 rounded-full bg-surface/60 py-1.5 pl-1.5 pr-4">

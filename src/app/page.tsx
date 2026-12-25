@@ -1,63 +1,32 @@
-import { Suspense } from 'react';
 import Hero from '@/components/Hero';
-import About from '@/components/About';
-import SkillsMarquee from '@/components/SkillsMarquee';
-import Experience from '@/components/Experience';
-import Projects from '@/components/Projects';
-import Faq from '@/components/Faq';
-import Contact from '@/components/Contact';
+import HomeIntro from '@/components/HomeIntro';
+import FeaturedWork from '@/components/FeaturedWork';
+import ContactCta from '@/components/ContactCta';
 import Footer from '@/components/Footer';
 import CinematicSection from '@/components/CinematicSection';
+import HashRedirect from '@/components/HashRedirect';
+import { INTRO_SCRIPT } from '@/components/hero/intro-script';
 import JsonLd from '@/components/JsonLd';
-import { buildProfilePageGraph, buildFaqGraph } from '@/lib/jsonld';
+import { buildProfilePageGraph } from '@/lib/jsonld';
 
 export default function Home() {
   return (
     <>
       <JsonLd data={buildProfilePageGraph()} />
-      <JsonLd data={buildFaqGraph()} />
+      <HashRedirect />
       <Hero />
+      {/* After the hero, because it looks the elements up as it is parsed. */}
+      <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       <CinematicSection>
-        <About />
+        <HomeIntro />
       </CinematicSection>
       <CinematicSection>
-        <SkillsMarquee />
+        <FeaturedWork />
       </CinematicSection>
       <CinematicSection>
-        <Experience />
-      </CinematicSection>
-      <CinematicSection>
-        <Suspense fallback={<ProjectsSkeleton />}>
-          <Projects />
-        </Suspense>
-      </CinematicSection>
-      {/* Objections answered immediately before the ask, not after it. */}
-      <CinematicSection>
-        <Faq />
-      </CinematicSection>
-      <CinematicSection>
-        <Contact />
+        <ContactCta />
       </CinematicSection>
       <Footer />
     </>
-  );
-}
-
-function ProjectsSkeleton() {
-  return (
-    <section className="py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className={`bezel h-56 animate-pulse ${
-                i === 0 || i === 3 ? 'lg:col-span-2' : ''
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }

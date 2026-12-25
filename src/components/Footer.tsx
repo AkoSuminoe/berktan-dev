@@ -11,15 +11,14 @@ import { SocialIconRow } from '@/components/SocialLinks';
 const NAV = [
   { label: 'Work', href: '/work' },
   { label: 'CV', href: '/cv' },
-  { label: 'Contact', href: '/#contact' },
+  { label: 'Contact', href: '/contact' },
   { label: 'Privacy', href: '/privacy' },
 ];
 
 /*
  * `origin` is set on routes served from another hostname, where a bare
- * "/#contact" would resolve against that host instead of the main site. A hash
- * never reaches the server, so this cannot be fixed in middleware: the request
- * simply arrives as "/" and gets the page that hostname serves.
+ * "/contact" would resolve against that host. Middleware would redirect it to
+ * the main site, but a correct link is better than a corrected one.
  */
 export default function Footer({ origin = '' }: { origin?: string }) {
   return (

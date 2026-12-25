@@ -12,9 +12,9 @@ const SIZE = 1300;
  * The gradient is painted once into a fixed-size box and then moved with
  * translate3d. The previous implementation rewrote the whole `background`
  * shorthand on every mousemove, which repainted a viewport-sized element per
- * pointer event; this version is compositor-only. It matters because the dock
- * runs its magnetic hover off the same pointer stream, and a repaint storm
- * underneath it would make that effect read as janky.
+ * pointer event; this version is compositor-only. It matters because the
+ * hover transitions share the page with it, and a repaint storm
+ * underneath would make them read as janky.
  *
  * Writes are coalesced to one per animation frame, since mousemove can fire
  * more often than the display refreshes.

@@ -1,6 +1,5 @@
-import Link from 'next/link';
-import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import GodModeEgg from '@/components/GodModeEgg';
+import Pill from '@/components/ui/Pill';
 
 /*
  * 404. Server rendered apart from the easter egg leaf.
@@ -9,8 +8,8 @@ import GodModeEgg from '@/components/GodModeEgg';
  * inherits the root layout's title. Nothing links here and it is never
  * indexed, so that is not worth working around.
  *
- * The FloatingDock is always visible off the home route, so this page does not
- * need to reproduce navigation; it only needs to offer the two ways out that
+ * The site menu is on every route, so this page does not need to reproduce
+ * navigation; it only needs to offer the two ways out that
  * matter.
  */
 export default function NotFound() {
@@ -45,24 +44,10 @@ export default function NotFound() {
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link
-              href="/"
-              className="group inline-flex items-center gap-3 rounded-full bg-ink py-2 pl-6 pr-2 text-sm font-medium text-abyss transition-transform duration-[280ms] ease-out-strong hover:scale-[1.025] active:scale-[0.975] active:duration-[120ms]"
-            >
+            <Pill href="/" tone="light" arrow="on">
               Back to home
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-transform duration-[280ms] ease-out-strong group-hover:translate-x-px group-hover:scale-105">
-                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-              </span>
-            </Link>
-            <Link
-              href="/work"
-              className="group inline-flex items-center gap-3 rounded-full bg-white/[0.045] py-2 pl-6 pr-2 text-sm font-medium text-ink shadow-[inset_0_1px_0_0_rgba(255,255,255,0.09),inset_0_0_0_1px_rgba(255,255,255,0.05)] transition-[transform,box-shadow] duration-[280ms] ease-out-strong hover:scale-[1.025] hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16),inset_0_0_0_1px_rgba(255,255,255,0.1)] active:scale-[0.975] active:duration-[120ms]"
-            >
-              See the work
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
-                <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-              </span>
-            </Link>
+            </Pill>
+            <Pill href="/work">See the work</Pill>
           </div>
 
           <GodModeEgg />

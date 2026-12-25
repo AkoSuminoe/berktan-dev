@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /*
- * "Stack, with receipts": the only client code on /cv.
+ * "Stack, with receipts".
  *
  * A skill list is a claim; this makes every claim auditable. Pressing a
  * skill lights the trace bar on each entry that evidences it and lists those
@@ -32,6 +32,8 @@ export type TraceSkill = { id: string; label: string; receipts: TraceReceipt[] }
 export type TraceGroup = { label: string; skills: TraceSkill[] };
 
 const LEDGER_ID = 'cv-ledger';
+/** Skills that also open a preview beside the CV (CvDesk). */
+const PREVIEWS: Record<string, string> = { rl: 'ppo', kepler: 'kepler' };
 
 export default function CvTrace({ groups }: { groups: TraceGroup[] }) {
   const [pinned, setPinned] = useState<string | null>(null);
@@ -150,6 +152,7 @@ export default function CvTrace({ groups }: { groups: TraceGroup[] }) {
                     <button
                       type="button"
                       data-skill={skill.id}
+                      data-preview={PREVIEWS[skill.id]}
                       aria-pressed={pinned === skill.id}
                       onClick={() => toggle(skill.id)}
                       onPointerEnter={(e) => e.pointerType === 'mouse' && setPreview(skill.id)}

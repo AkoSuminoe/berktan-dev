@@ -3,15 +3,17 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { GitHubRepo } from '@/lib/github';
+import PillTabs from './ui/PillTabs';
+import SearchField from './ui/SearchField';
 import ProjectCard from './ProjectCard';
 
 type SortMode = 'featured' | 'stars' | 'recent';
 
-const SORT_LABELS: Record<SortMode, string> = {
-  featured: 'Featured',
-  stars: 'Stars',
-  recent: 'Recent',
-};
+const SORTS: { value: SortMode; label: string }[] = [
+  { value: 'featured', label: 'Featured' },
+  { value: 'stars', label: 'Stars' },
+  { value: 'recent', label: 'Recent' },
+];
 
 /* Asymmetric rhythm: wide, narrow / narrow, wide */
 const spanFor = (index: number) => {
@@ -21,9 +23,9 @@ const spanFor = (index: number) => {
 
 /*
  * The live GitHub feed, below the curated case studies. Client component only
- * because of the sort state; everything above it in the section is server
+ * because of the sort and search state; everything above it in the section is server
  * rendered. Repos that already have a case study page are filtered out by
- * Projects.tsx before they get here.
+ * RepoFeed.tsx before they get here.
  */
 export default function ProjectsGrid({
   repos,
@@ -35,9 +37,17 @@ export default function ProjectsGrid({
   error: string | null;
 }) {
   const [sortMode, setSortMode] = useState<SortMode>('featured');
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
 
   const sortedRepos = useMemo(() => {
-    const arr = [...repos];
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const arr = repos.filter((repo) => {
+      const text = [repo.name, repo.description, repo.language, ...repo.topics]
+        .join(' ')
+        .toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
     switch (sortMode) {
       case 'stars':
         return arr.sort((a, b) => b.stargazers_count - a.stargazers_count);
@@ -55,11 +65,11 @@ export default function ProjectsGrid({
           return b.stargazers_count - a.stargazers_count;
         });
     }
-  }, [repos, sortMode]);
+  }, [repos, sortMode, query]);
 
   // Nothing left to show once the case studies are filtered out, and no error
   // to report: render nothing rather than an empty shell.
-  if (!error && sortedRepos.length === 0) return null;
+  if (!error && repos.length === 0) return null;
 
   return (
     <div className="mt-20 pt-14 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
@@ -76,20 +86,22 @@ export default function ProjectsGrid({
             @{username}
           </span>
         </motion.h3>
-        <div className="flex gap-6" role="group" aria-label="Sort projects">
-          {(Object.keys(SORT_LABELS) as SortMode[]).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setSortMode(mode)}
-              className={`text-sm transition-colors duration-300 ${
-                sortMode === mode
-                  ? 'text-ink underline underline-offset-8 decoration-glow/60'
-                  : 'text-ink-faint hover:text-ink-dim'
-              }`}
-            >
-              {SORT_LABELS[mode]}
-            </button>
-          ))}
+        <div className="relative w-max pr-12">
+          <div inert={searching} className={`transition-opacity duration-200 ease-out-strong ${searching ? 'opacity-0' : ''}`}>
+            <PillTabs
+              label="Sort projects"
+              options={SORTS}
+              value={sortMode}
+              onChange={setSortMode}
+            />
+          </div>
+          <SearchField
+            open={searching}
+            onOpenChange={setSearching}
+            value={query}
+            onChange={setQuery}
+            label="Search repositories"
+          />
         </div>
       </div>
 
@@ -99,6 +111,15 @@ export default function ProjectsGrid({
             {error}
           </div>
         </div>
+      )}
+
+      <p role="status" className="sr-only">
+        {query && `${sortedRepos.length} of ${repos.length} repositories`}
+      </p>
+      {query && sortedRepos.length === 0 && (
+        <p className="py-10 text-sm text-ink-dim">
+          Nothing here matches &ldquo;{query}&rdquo;.
+        </p>
       )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">

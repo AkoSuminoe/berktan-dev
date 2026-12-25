@@ -52,7 +52,13 @@ export default function CinematicSection({
     <motion.div
       ref={ref}
       style={reduce ? undefined : { scale, opacity, y }}
-      className={className}
+      /* The server cannot know the preference, so its markup carries the dimmed
+         start values, and React never strips a stale style on hydration.
+         `.cinematic` in globals.css overrides them; without it, reduced motion
+         left every section at 45% opacity for good. That makes the mismatch
+         a known one, hence the prop. */
+      suppressHydrationWarning
+      className={`cinematic ${className ?? ''}`}
     >
       {children}
     </motion.div>

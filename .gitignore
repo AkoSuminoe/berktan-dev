@@ -25,3 +25,6 @@ DAILY_ROADMAP.md
 # Every markdown file stays local except the repo's shopfront
 *.md
 !README.md
+
+# Python caches from scripts/blender
+__pycache__/

@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
+import * as stills from '@/lib/stills';
 import { ArrowUpRight } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
-import DoomCard from '@/components/DoomCard';
 import { experience, education } from '@/lib/site-config';
+import Pill from '@/components/ui/Pill';
 
 const ease: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -75,16 +76,7 @@ export default function Experience() {
                       ))}
                     </div>
                     <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-                      <Link
-                        href="/work/volinor"
-                        className="group inline-flex w-max items-center gap-2 text-sm font-medium text-glow transition-colors duration-[280ms] ease-out-strong hover:text-ink"
-                      >
-                        Read the case study
-                        <ArrowUpRight
-                          className="h-3.5 w-3.5 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                          strokeWidth={1.5}
-                        />
-                      </Link>
+                      <Pill href="/work/volinor">Read the case study</Pill>
                       <a
                         href="https://volinor.com"
                         target="_blank"
@@ -118,23 +110,29 @@ export default function Experience() {
                       aria-hidden
                       className="absolute left-1/2 top-1/2 h-[17rem] w-[17rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.09]"
                     />
-                    <div
-                      aria-hidden
-                      className="absolute left-1/2 top-1/2 h-[9rem] w-[9rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-glow/25"
+                    <Image
+                      src={stills.aimtrace}
+                      alt="A motion sensor, the movement it recorded and the mark on a paper target."
+                      fill
+                      sizes="(min-width: 768px) 560px, 90vw"
+                      className="object-contain p-4"
                     />
+                    <p className="absolute bottom-4 right-6 text-xs text-ink-dim">
+                      AimTrace, sample recording
+                    </p>
                   </div>
                 </div>
               </GlassCard>
             </motion.div>
           )}
 
-          {/* Supporting bento row: research role, education, easter egg */}
+          {/* Supporting bento row: research role and education */}
           {others.map((item) => (
             <motion.div
               key={item.id}
               {...fadeInUp}
               transition={{ duration: 0.8, delay: 0.1, ease }}
-              className="lg:col-span-5"
+              className="lg:col-span-7"
             >
               <GlassCard className="h-full">
                 <div className="flex h-full flex-col">
@@ -164,7 +162,7 @@ export default function Experience() {
           <motion.div
             {...fadeInUp}
             transition={{ duration: 0.8, delay: 0.16, ease }}
-            className="lg:col-span-4"
+            className="lg:col-span-5"
           >
             <GlassCard className="h-full">
               <div className="flex h-full flex-col">
@@ -184,14 +182,6 @@ export default function Experience() {
                 </p>
               </div>
             </GlassCard>
-          </motion.div>
-
-          <motion.div
-            {...fadeInUp}
-            transition={{ duration: 0.8, delay: 0.22, ease }}
-            className="lg:col-span-3"
-          >
-            <DoomCard />
           </motion.div>
         </div>
       </div>

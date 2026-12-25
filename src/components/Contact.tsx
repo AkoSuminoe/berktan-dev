@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Loader2 } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { siteConfig } from '@/lib/site-config';
 import { SocialLinkList } from '@/components/SocialLinks';
 import LondonTime from '@/components/LondonTime';
@@ -152,7 +152,7 @@ export default function Contact() {
   const sending = status.kind === 'sending';
 
   return (
-    <section id="contact" className="py-24 sm:py-32">
+    <section id="contact" className="pt-10 pb-24 sm:pb-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-20">
           {/* Editorial headline + channels */}
@@ -162,11 +162,11 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.8, ease }}
           >
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tighter leading-[1.05] text-ink">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tighter leading-[1.05] text-ink">
               Let&apos;s work
               <br />
               together.
-            </h2>
+            </h1>
             <p className="mt-8 max-w-md text-base leading-relaxed text-ink-dim">
               Have a project in mind or just want to chat? I&apos;m always open
               to new opportunities and interesting conversations.
@@ -327,18 +327,21 @@ export default function Contact() {
                     ref={submitRef}
                     type="submit"
                     disabled={sending || (captchaRequired && !captchaToken)}
-                    className="group inline-flex items-center gap-3 rounded-full bg-ink py-2 pl-6 pr-2 text-sm font-medium text-abyss transition-transform duration-[280ms] ease-out-strong hover:scale-[1.025] active:scale-[0.975] active:duration-[120ms] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow/50 focus-visible:ring-offset-4 focus-visible:ring-offset-abyss"
+                    data-sending={sending}
+                    className="send group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-ink py-2 pl-6 pr-2 text-sm font-medium text-abyss transition-transform duration-[280ms] ease-out-strong hover:scale-[1.025] active:scale-[0.975] active:duration-[120ms] disabled:cursor-not-allowed disabled:opacity-60 data-[sending=true]:opacity-100 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow/50 focus-visible:ring-offset-4 focus-visible:ring-offset-abyss"
                   >
-                    {sending ? 'Sending' : 'Send message'}
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
-                      {sending ? (
-                        <Loader2
-                          className="h-4 w-4 animate-spin motion-reduce:animate-none"
-                          strokeWidth={1.5}
-                        />
-                      ) : (
-                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-                      )}
+                    {/* No percentage: a form post has none worth showing. */}
+                    <span aria-hidden className="send-sweep absolute inset-0" />
+                    <span className="relative grid">
+                      <span className="send-idle [grid-area:1/1]" aria-hidden={sending}>
+                        Send message
+                      </span>
+                      <span className="send-busy [grid-area:1/1]" aria-hidden={!sending}>
+                        Sending
+                      </span>
+                    </span>
+                    <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
                     </span>
                   </button>
 

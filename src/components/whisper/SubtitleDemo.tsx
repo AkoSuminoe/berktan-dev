@@ -9,6 +9,7 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import { Upload, Download, Copy, Check, RotateCcw, Cpu } from 'lucide-react';
+import PillTabs from '@/components/ui/PillTabs';
 import Turnstile, {
   TURNSTILE_SITE_KEY,
   type TurnstileHandle,
@@ -38,12 +39,19 @@ import {
 
 type Phase = 'idle' | 'uploading' | 'working' | 'done' | 'error';
 
-const LANGUAGES: { code: WhisperLanguage; label: string }[] = [
-  { code: 'tr', label: 'Turkish' },
-  { code: 'en', label: 'English' },
+const LANGUAGES: { value: WhisperLanguage; label: string }[] = [
+  { value: 'tr', label: 'Turkish' },
+  { value: 'en', label: 'English' },
 ];
 
-export default function SubtitleDemo() {
+/** What the machine is doing for this visitor, for the scene above the form. */
+export type Activity = { phase: Phase; progress: number };
+
+export default function SubtitleDemo({
+  onActivity,
+}: {
+  onActivity?: (activity: Activity) => void;
+}) {
   const reduce = useReducedMotion();
 
   const [file, setFile] = useState<File | null>(null);
@@ -266,12 +274,26 @@ export default function SubtitleDemo() {
   const clipSource = reduce ? rawPct : springPct;
   const clipPath = useTransform(clipSource, (value) => {
     const clamped = Math.max(0, Math.min(100, value));
-    return `inset(0 ${100 - clamped}% 0 0 round 999px)`;
+    return `inset(0 ${100 - clamped}% 0 0)`;
   });
 
   useEffect(() => {
     rawPct.set(queued ? 0 : pct);
   }, [pct, queued, rawPct]);
+
+  const buttonLabel =
+    phase === 'uploading'
+      ? `Uploading ${uploadPct}%`
+      : queued
+        ? 'In line'
+        : phase === 'working'
+          ? `Working ${pct}%`
+          : 'Generate subtitles';
+
+  useEffect(() => {
+    // Waiting in line is not work, and the scene should not claim it is.
+    onActivity?.({ phase: queued ? 'idle' : phase, progress: pct / 100 });
+  }, [onActivity, phase, queued, pct]);
 
   let statusLine = '';
   if (phase === 'uploading') {
@@ -381,26 +403,13 @@ export default function SubtitleDemo() {
           <span className="text-xs uppercase tracking-[0.16em] text-ink-faint">
             Language
           </span>
-          <div
-            role="group"
-            aria-label="Language"
-            className="mt-3 inline-flex gap-1 rounded-full bg-white/[0.03] p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.07),inset_0_0_0_1px_rgba(255,255,255,0.05)]"
-          >
-            {LANGUAGES.map((item) => (
-              <button
-                key={item.code}
-                type="button"
-                onClick={() => setLanguage(item.code)}
-                aria-pressed={language === item.code}
-                className={`rounded-full px-4 py-1.5 text-sm transition-colors duration-[280ms] ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow/50 ${
-                  language === item.code
-                    ? 'bg-white/[0.08] text-ink'
-                    : 'text-ink-faint hover:text-ink-dim'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className="mt-3">
+            <PillTabs
+              label="Language"
+              options={LANGUAGES}
+              value={language}
+              onChange={setLanguage}
+            />
           </div>
         </div>
 
@@ -472,10 +481,20 @@ export default function SubtitleDemo() {
             type="button"
             onClick={start}
             disabled={!canStart}
-            className="group inline-flex items-center gap-3 rounded-full bg-ink py-2 pl-6 pr-2 text-sm font-medium text-abyss transition-transform duration-[280ms] ease-out-strong hover:scale-[1.025] active:scale-[0.975] active:duration-[120ms] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow/50 focus-visible:ring-offset-4 focus-visible:ring-offset-abyss"
+            data-busy={busy}
+            className="group relative inline-flex min-w-[14rem] items-center justify-between gap-3 overflow-hidden rounded-full bg-ink py-2 pl-6 pr-2 text-sm font-medium text-abyss transition-[transform,opacity] duration-[280ms] ease-out-strong hover:scale-[1.025] active:scale-[0.975] active:duration-[120ms] disabled:cursor-not-allowed disabled:opacity-60 data-[busy=true]:opacity-100 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow/50 focus-visible:ring-offset-4 focus-visible:ring-offset-abyss"
           >
-            {busy ? 'Working' : 'Generate subtitles'}
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
+            {/* The button is its own progress bar, and only ever shows a
+                number the upload or the server reported. */}
+            <motion.span
+              aria-hidden
+              style={{ clipPath }}
+              className={`absolute inset-0 bg-glow transition-opacity duration-[280ms] ease-out-strong ${
+                busy ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+            <span className="relative tabular-nums">{buttonLabel}</span>
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-transform duration-[280ms] ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px group-hover:scale-105">
               <Upload className="h-4 w-4" strokeWidth={1.5} />
             </span>
           </button>
@@ -494,16 +513,10 @@ export default function SubtitleDemo() {
 
         {/* Progress */}
         {(busy || phase === 'done') && (
-          <div className="mt-8">
-            <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/[0.06]">
-              <motion.div
-                style={{ clipPath }}
-                className="h-full w-full rounded-full bg-gradient-to-r from-glow-deep to-glow"
-              />
-            </div>
+          <div className="mt-5">
             <p
               aria-live="polite"
-              className="mt-3 font-mono text-xs text-ink-dim"
+              className="font-mono text-xs text-ink-dim"
             >
               {statusLine}
             </p>

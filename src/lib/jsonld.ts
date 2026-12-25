@@ -227,7 +227,7 @@ export function buildFaqGraph(): JsonLdGraph {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    '@id': `${SITE_URL}/#faq`,
+    '@id': `${SITE_URL}/about#faq`,
     mainEntity: faq.map((item) => ({
       '@type': 'Question',
       name: item.question,

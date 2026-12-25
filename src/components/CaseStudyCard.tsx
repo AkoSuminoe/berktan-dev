@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import type { CaseStudy } from '@/lib/case-studies';
+import Pill from '@/components/ui/Pill';
 
 /*
  * Shared by the /work index and the home page, so the two can never drift
@@ -25,11 +25,11 @@ export default function CaseStudyCard({
     >
       <GlassCard className="h-full">
         <article className="flex h-full flex-col">
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-faint">
               Case study
             </p>
-            <span className="shrink-0 font-mono text-xs text-ink-faint">
+            <span className="font-mono text-xs text-ink-faint">
               {study.period}
             </span>
           </div>
@@ -49,13 +49,9 @@ export default function CaseStudyCard({
             ))}
           </div>
 
-          <span className="mt-auto inline-flex items-center gap-2 pt-8 text-sm font-medium text-glow">
-            Read the case study
-            <ArrowUpRight
-              className="h-3.5 w-3.5 transition-transform duration-[280ms] ease-out-strong group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
-              strokeWidth={1.5}
-            />
-          </span>
+          <div className="mt-auto pt-8">
+            <Pill>Read the case study</Pill>
+          </div>
         </article>
       </GlassCard>
     </Link>

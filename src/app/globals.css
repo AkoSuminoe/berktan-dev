@@ -26,7 +26,8 @@
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
-    scroll-padding-top: 2rem;
+    /* Clears the fixed menu, so an anchored heading is not hidden under it. */
+    scroll-padding-top: 6rem;
     /*
      * clip, not hidden (2026-12-20). hidden on both html and body makes body a
      * scroll container that never scrolls, so every position: sticky element
@@ -115,7 +116,7 @@
   }
 
   /*
-   * Floating chrome material: dock, Spotify pill, progress strip, modals.
+   * Floating chrome material: menu, Spotify pill, progress strip, modals.
    * backdrop-filter belongs only here, on fixed and sticky layers, because
    * content passes underneath them.
    */
@@ -281,115 +282,191 @@
 }
 
 /*
+ * Hero
  * ---------------------------------------------------------------------------
- * Preloader veil
- * ---------------------------------------------------------------------------
- * Deliberately CSS, not Framer Motion. This animation plays while the page is
- * still hydrating, which is the single busiest moment on the main thread;
- * rAF-driven motion drops frames there and CSS does not.
- *
- * The veil does not slide out of the way. It recedes: scales back, blurs and
- * dissolves, so the hero is revealed through a rack focus rather than from
- * behind a curtain. Transform leads (560ms), blur follows, opacity trails
- * (660ms), so depth is perceived before the layer is gone.
+ * Phone: copy, then the laptop under it. Desktop: the laptop fills the screen
+ * behind the copy, stays put for a further screen and a half, and comes apart.
  */
-.veil {
-  position: fixed;
+.hero-stage {
+  position: relative;
+  overflow: hidden;
+  padding: 7rem 0 4rem;
+}
+
+/* A 4:3 window onto a 9:16 render, placed so the laptop is in the middle. */
+.hero-media {
+  position: relative;
+  width: min(100%, 40rem);
+  aspect-ratio: 4 / 3;
+  margin: 3rem auto 0;
+  order: 2;
+}
+
+.hero-frame {
+  position: absolute;
+  left: 0;
+  top: -86%;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+}
+
+.hero-frame img,
+.hero-video {
+  position: absolute;
   inset: 0;
-  z-index: 90;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 50%;
+}
+
+.hero-stage {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(72rem 42rem at 50% 46%, #0a0a10 0%, #050506 64%);
-  opacity: 1;
-  transform: scale(1);
-  filter: blur(0px);
-  will-change: opacity, transform, filter;
-  transition:
-    transform 560ms var(--ease-out-strong),
-    filter 520ms var(--ease-out-strong),
-    opacity 660ms var(--ease-out-strong);
+  flex-direction: column;
 }
 
-.veil[data-leaving='true'] {
+.hero-notes,
+.hero-open {
+  display: none;
+}
+
+.hero-stills {
+  position: absolute;
+  inset: 0;
+  transition: opacity 500ms ease;
+}
+
+.hero-live {
+  position: absolute;
+  inset: 0;
   opacity: 0;
-  transform: scale(0.955);
-  filter: blur(12px);
+  transition: opacity 500ms ease;
+}
+.hero-live[data-live='true'] {
+  opacity: 1;
+}
+/* The still goes only after the scene has arrived, so there is never a dip. */
+.hero-stills[data-hidden='true'] {
+  opacity: 0;
+  transition-delay: 350ms;
+}
+
+.hero-video {
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 600ms ease;
+  /* The film is opaque; without this its top edge crosses the copy. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 80%, transparent);
 }
 
-/*
- * The wordmark leaves ahead of the veil and keeps travelling in the direction
- * it arrived from (upward), so the exit completes the entrance instead of
- * contradicting it.
- */
-.veil-mark {
+html[data-intro='wait'] .hero-stills {
+  opacity: 0;
+  transition: none;
+}
+html[data-intro='play'] .hero-stills {
+  opacity: 0;
+}
+html[data-intro='play'] .hero-video {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
-  filter: blur(0px);
-  transition:
-    transform 300ms var(--ease-out-strong),
-    filter 240ms var(--ease-out-strong),
-    opacity 240ms var(--ease-out-strong);
+  transition: none;
 }
 
-.veil[data-leaving='true'] .veil-mark {
-  opacity: 0;
-  transform: translate3d(0, -10px, 0);
-  filter: blur(7px);
+/* The film's own camera pulls back between 1.8s and 3.1s; on a phone the
+   frame travels with it. */
+html[data-intro='wait'] .hero-frame {
+  transform: translateY(var(--intro-y, 0)) scale(var(--intro-s, 1));
+}
+html[data-intro='play'] .hero-frame {
+  animation: hero-settle 1300ms var(--ease-in-out-strong) 1800ms both;
 }
 
-.veil-letter {
-  display: inline-block;
-  animation: veil-letter-in 600ms var(--ease-out-strong) both;
-  animation-delay: calc(var(--lead, 180ms) + var(--i) * var(--stagger, 44ms));
-}
-
-@keyframes veil-letter-in {
+@keyframes hero-settle {
   from {
-    opacity: 0;
-    transform: translate3d(0, 0.62em, 0);
-    filter: blur(6px);
+    transform: translateY(var(--intro-y, 0)) scale(var(--intro-s, 1));
   }
   to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    filter: blur(0px);
+    transform: none;
   }
 }
 
-/*
- * The plane enters along its flight path and, on exit, keeps flying.
- * Two elements on purpose: a filled animation outranks a transition on the
- * same property, so the arrival keyframe and the departure transition cannot
- * share a node.
- */
-.veil-plane {
-  display: inline-flex;
-  transition:
-    transform 340ms var(--ease-out-strong),
-    opacity 240ms var(--ease-out-strong);
+/* CSS, not Framer Motion: this runs while the page is hydrating. */
+.hero-line {
+  animation: hero-line-in 800ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--hero-base, 80ms) + var(--i) * 80ms);
 }
-
-.veil[data-leaving='true'] .veil-plane {
+html[data-intro='play'],
+html[data-intro='ended'] {
+  --hero-base: 2500ms;
+}
+@media (min-width: 1024px) {
+  html[data-intro='play'],
+  html[data-intro='ended'] {
+    --hero-base: 2200ms;
+  }
+}
+html[data-intro='wait'] .hero-line {
+  animation: none;
   opacity: 0;
-  transform: translate3d(30px, -6px, 0);
 }
 
-.veil-plane-arrival {
-  display: inline-flex;
-  animation: veil-plane-in 720ms var(--ease-out-strong) both;
-  animation-delay: 60ms;
-}
-
-@keyframes veil-plane-in {
+@keyframes hero-line-in {
   from {
     opacity: 0;
-    transform: translate3d(-44px, 14px, 0);
+    transform: translate3d(0, 22px, 0);
   }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+}
+
+/* Wide enough for the lid to reach the buttons above it. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .hero-media {
+    margin-top: 6.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-stage {
+    height: 100dvh;
+    min-height: 38rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .hero-media {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    aspect-ratio: auto;
+    margin: 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+    mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  }
+
+  .hero-frame {
+    inset: 0;
+    width: auto;
+    aspect-ratio: auto;
+  }
+
+  .hero-video {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .hero-track {
+    height: 260dvh;
+  }
+  .hero-stage {
+    position: sticky;
+    top: 0;
+  }
+  .hero-open {
+    display: block;
+  }
+  .hero-notes {
+    display: flex;
   }
 }
 
@@ -446,12 +523,324 @@
 
 /*
  * ---------------------------------------------------------------------------
+ * Site menu (see components/nav/DesktopNav.tsx)
+ * ---------------------------------------------------------------------------
+ */
+.nav-pill {
+  opacity: 0;
+  clip-path: inset(6px 100% 6px 0 round 999px);
+}
+.nav-pill[data-ready] {
+  transition:
+    clip-path 320ms var(--ease-in-out-strong),
+    opacity 200ms var(--ease-out-strong);
+}
+
+/* Scales from the word that opened it; the origin is set inline. Leaves
+   faster than it arrives. visibility keeps it out of the tab order. */
+.nav-panel {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    transform 140ms var(--ease-out-strong),
+    opacity 140ms var(--ease-out-strong),
+    visibility 0s linear 140ms;
+}
+.nav-panel[data-open='true'] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 220ms var(--ease-out-strong),
+    opacity 180ms var(--ease-out-strong),
+    visibility 0s;
+}
+
+/*
+ * ---------------------------------------------------------------------------
  * Accessibility
  * ---------------------------------------------------------------------------
  * Reduced motion means gentler, not absent: opacity survives, travel and
  * blur do not.
  */
+/* ---- Buttons ----------------------------------------------------------- */
+
+.pill {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 999px;
+  padding: 0.5rem 0.5rem 0.5rem 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  transition:
+    transform 280ms var(--ease-out-strong),
+    color 220ms ease,
+    background-color 220ms ease;
+}
+.pill:active,
+a:active > * .pill {
+  transform: scale(0.975);
+  transition-duration: 120ms;
+}
+.pill-light {
+  background: #f5f5f7;
+  color: #050506;
+}
+.pill-quiet {
+  background: rgba(130, 143, 255, 0.13);
+  color: #f5f5f7;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(130, 143, 255, 0.16);
+}
+.pill-arrow {
+  position: relative;
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  transition:
+    transform 280ms var(--ease-out-strong),
+    background-color 220ms ease;
+}
+.pill-light .pill-arrow {
+  background: rgba(0, 0, 0, 0.1);
+}
+/* Under the liquid the label has to be light whatever the button was. */
+.pill[data-covered] {
+  color: #f5f5f7;
+}
+.pill[data-covered] .pill-arrow {
+  background: rgba(130, 143, 255, 0.24);
+  transform: translate(1px, -1px) scale(1.05);
+}
+.goo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.goo-rim {
+  fill: none;
+  stroke: #828fff;
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
 @media (prefers-reduced-motion: reduce) {
+  .pill:hover,
+  .pill:focus-visible {
+    background: #1b1d38;
+    color: #f5f5f7;
+  }
+}
+
+/* ---- Small interactions ------------------------------------------------ */
+
+.rail {
+  --lead: max(1rem, calc((100% - 72rem) / 2 + 1.5rem));
+  padding-inline: var(--lead);
+  scroll-padding-inline: var(--lead);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+.rail > * {
+  scroll-snap-align: start;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rail {
+    cursor: grab;
+  }
+  .rail[data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+  }
+  .rail[data-dragging] a {
+    pointer-events: none;
+  }
+}
+
+.flip-track {
+  display: flex;
+  width: 2.75rem;
+  height: 1.625rem;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+  transition: background-color 240ms var(--ease-out-strong);
+}
+.flip-knob {
+  width: 1.25rem;
+  height: 100%;
+  border-radius: 999px;
+  background: #f5f5f7;
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out-strong);
+}
+.flip:active .flip-knob {
+  transform: scale(1.22, 0.9);
+}
+.flip[aria-checked='true'] .flip-track {
+  background: #5e6ad2;
+}
+.flip[aria-checked='true'] .flip-knob {
+  transform: translateX(1.125rem);
+}
+.flip[aria-checked='true']:active .flip-knob {
+  transform: translateX(0.85rem) scale(1.22, 0.9);
+}
+
+.hold {
+  transition: transform 160ms var(--ease-out-strong);
+}
+.hold[data-holding='true'] {
+  transform: scale(0.97);
+}
+.hold-fill {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--ease-out-strong);
+}
+.hold[data-holding='true'] .hold-fill {
+  clip-path: inset(0);
+  transition-timing-function: linear;
+}
+
+.send-idle,
+.send-busy {
+  transition:
+    opacity 200ms var(--ease-out-strong),
+    transform 200ms var(--ease-out-strong);
+}
+.send-busy,
+.send[data-sending='true'] .send-idle {
+  opacity: 0;
+}
+.send-busy {
+  transform: translateY(60%);
+}
+.send[data-sending='true'] .send-idle {
+  transform: translateY(-60%);
+}
+.send[data-sending='true'] .send-busy {
+  opacity: 1;
+  transform: none;
+}
+.send-sweep {
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #828fff 50%, transparent);
+  transform: translateX(-100%);
+}
+.send[data-sending='true'] .send-sweep {
+  opacity: 1;
+  animation: send-sweep 1.1s linear infinite;
+}
+@keyframes send-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.search {
+  clip-path: inset(0 0 0 calc(100% - 2.375rem) round 999px);
+  transition: clip-path 280ms var(--ease-out-strong);
+}
+.search[data-open='true'] {
+  clip-path: inset(0 round 999px);
+}
+
+.heart svg {
+  transition: transform 160ms var(--ease-out-strong);
+}
+.heart:active svg {
+  transform: scale(0.92);
+}
+.heart-level {
+  transform: translateY(48px);
+}
+.heart[data-liked='true'] .heart-level {
+  transform: translateY(0);
+}
+.heart[data-poured='true'] .heart-level {
+  transition: transform 420ms var(--ease-out-strong);
+}
+.heart[data-poured='true'][data-liked='true'] .heart-level {
+  transition: transform 950ms var(--ease-in-out-strong);
+}
+.heart[data-poured='true'][data-liked='true'] .heart-wave {
+  animation: heart-wave 480ms linear 2;
+}
+.heart[data-poured='true'][data-liked='true'] svg {
+  animation: heart-beat 380ms var(--ease-out-strong) 760ms;
+}
+@keyframes heart-wave {
+  to {
+    transform: translateX(48px);
+  }
+}
+@keyframes heart-beat {
+  40% {
+    transform: scale(1.12);
+  }
+}
+
+/* The placeholder lines leave as the words arrive, inside a card that never
+   moves. On a page that was built ahead of time there was no wait, and this
+   has long finished by the time anyone scrolls to it. */
+.handoff {
+  animation: handoff 420ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.handoff-bars {
+  position: absolute;
+  inset: 0;
+  animation: handoff 420ms var(--ease-out-strong) reverse both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+@keyframes handoff {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Same states, reached without travel. */
+  .search,
+  .flip-knob,
+  .hold,
+  .heart svg,
+  .heart[data-poured] .heart-level,
+  .send-idle,
+  .send-busy {
+    transition: opacity 200ms var(--ease-out-strong) !important;
+  }
+  .heart[data-poured] .heart-wave,
+  .heart[data-poured] svg {
+    animation: none !important;
+  }
+  .send-idle,
+  .send-busy {
+    transform: none !important;
+  }
+  .send[data-sending='true'] .send-sweep {
+    transform: none;
+    opacity: 0.6;
+    animation: none;
+  }
+
   html {
     scroll-behavior: auto;
   }
@@ -464,43 +853,26 @@
     animation: none !important;
   }
 
-  .veil {
-    transition: opacity 240ms ease;
-  }
-  .veil[data-leaving='true'] {
-    transform: none;
-    filter: none;
+  .cinematic {
+    opacity: 1 !important;
+    transform: none !important;
   }
 
-  .veil-mark {
-    transition: opacity 180ms ease;
+  .nav-pill[data-ready] {
+    transition: opacity 200ms ease;
   }
-  .veil[data-leaving='true'] .veil-mark {
-    transform: none;
-    filter: none;
-  }
-
-  .veil-letter {
-    animation: veil-letter-fade 260ms ease both;
-    animation-delay: calc(var(--i) * 12ms);
-  }
-
-  .veil-plane {
-    transition: opacity 180ms ease;
-  }
-  .veil[data-leaving='true'] .veil-plane {
+  .nav-panel {
     transform: none;
   }
-  .veil-plane-arrival {
-    animation: veil-letter-fade 260ms ease both;
+
+  .hero-line {
+    animation: hero-line-fade 240ms ease both;
+    animation-delay: 0ms;
   }
 
-  @keyframes veil-letter-fade {
+  @keyframes hero-line-fade {
     from {
       opacity: 0;
-    }
-    to {
-      opacity: 1;
     }
   }
 }
@@ -618,15 +990,238 @@
 
 /*
  * ---------------------------------------------------------------------------
+ * The paper and its preview tab (/cv, CvDesk.tsx)
+ * ---------------------------------------------------------------------------
+ */
+/* The paper may use the margin the text does not. */
+.cv-desk-column {
+  margin-right: calc(-1 * clamp(0px, (100vw - 72rem) / 2 - 1rem, 8.5rem));
+}
+.cv-tab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(100%, 21rem);
+  --y: 0px;
+  opacity: 0;
+  visibility: hidden;
+  /* Swings out from behind the text, level with the line that opened it. */
+  transform: translateY(var(--y)) perspective(900px) translateX(28px) rotateY(-16deg);
+  transform-origin: left center;
+  transition:
+    opacity 180ms var(--ease-out-strong),
+    transform 180ms var(--ease-out-strong),
+    visibility 0s 180ms;
+}
+.cv-tab[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(var(--y)) perspective(900px) translateX(0) rotateY(0deg);
+  transition:
+    opacity 220ms var(--ease-out-strong),
+    transform 320ms var(--ease-out-strong),
+    visibility 0s;
+}
+.cv-tab .bezel-core,
+[data-preview-slot] .bezel-core {
+  background: #111116;
+}
+.cv-tab-in {
+  transition: opacity 200ms var(--ease-out-strong);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.cv-peek,
+.cv-term {
+  color: #f5f5f7;
+  transition:
+    color 200ms var(--ease-out-strong),
+    background-color 200ms var(--ease-out-strong);
+}
+.cv-peek {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding: 0.375rem 0.75rem 0.375rem 0.625rem;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.cv-term {
+  text-decoration: underline dotted rgba(130, 143, 255, 0.8);
+  text-underline-offset: 0.22em;
+}
+@media (pointer: coarse) {
+  .cv-peek {
+    padding-block: 0.625rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .cv-peek:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .cv-term:hover {
+    color: #828fff;
+  }
+}
+.cv-peek[aria-expanded='true'] {
+  background: rgba(130, 143, 255, 0.18);
+}
+.cv-term[aria-expanded='true'] {
+  color: #828fff;
+}
+.cv-peek:focus-visible,
+.cv-term:focus-visible {
+  outline: 2px solid rgba(130, 143, 255, 0.7);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cv-peek:focus-visible {
+  border-radius: 999px;
+}
+
+/* The drawings. Each rests on its last frame, which is what reduced motion
+   shows; the keyframes only say where it came from. */
+@media (prefers-reduced-motion: no-preference) {
+  .cvp-draw {
+    stroke-dasharray: 1;
+    animation: cvp-draw 1.4s var(--ease-out-strong) backwards;
+  }
+  .cvp-late {
+    animation-delay: 250ms;
+  }
+  .cvp-pod {
+    animation: cvp-pod 4s var(--ease-out-strong) infinite;
+  }
+  .cvp-pod-2 {
+    animation-delay: 160ms;
+  }
+  .cvp-pod-3 {
+    animation-delay: 320ms;
+  }
+  .cvp-orbit {
+    animation: cvp-orbit 3.2s linear infinite;
+  }
+  .cvp-step path:first-child {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cvp-step 1.6s ease-in-out infinite alternate;
+  }
+  .cvp-log,
+  .cvp-row {
+    animation: cvp-in 500ms var(--ease-out-strong) backwards;
+  }
+  .cvp-log-5,
+  .cvp-row-0 {
+    animation-delay: 200ms;
+  }
+  .cvp-log-8,
+  .cvp-row-1 {
+    animation-delay: 400ms;
+  }
+  .cvp-row-2 {
+    animation-delay: 600ms;
+  }
+  .cvp-report {
+    animation: cvp-in 600ms var(--ease-out-strong) 750ms backwards;
+  }
+  .cvp-ring {
+    animation: cvp-ring 1.2s var(--ease-out-strong) backwards;
+  }
+  .cvp-wave {
+    animation: cvp-wave 1.5s linear infinite;
+  }
+  .cvp-wave-1 {
+    animation-delay: 200ms;
+  }
+  .cvp-wave-2 {
+    animation-delay: 400ms;
+  }
+  .cvp-walk {
+    animation: cvp-walk 900ms var(--ease-out-strong) backwards;
+  }
+  .cvp-power {
+    animation: cvp-in 300ms var(--ease-out-strong) 950ms backwards;
+  }
+}
+.cvp-orbit {
+  offset-distance: 100%;
+}
+@keyframes cvp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes cvp-pod {
+  0%,
+  12%,
+  92%,
+  100% {
+    opacity: 0.12;
+  }
+  30%,
+  68% {
+    opacity: 1;
+  }
+}
+@keyframes cvp-orbit {
+  from {
+    offset-distance: 0%;
+  }
+}
+@keyframes cvp-step {
+  from {
+    transform: scaleX(0.35);
+  }
+}
+@keyframes cvp-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+@keyframes cvp-ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes cvp-wave {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes cvp-walk {
+  from {
+    opacity: 0;
+    transform: translateX(46px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-tab,
+  .cv-tab[data-open] {
+    transform: translateY(var(--y));
+    transition:
+      opacity 160ms ease,
+      visibility 0s;
+  }
+}
+
+/*
+ * ---------------------------------------------------------------------------
  * CV print (/cv only)
  * ---------------------------------------------------------------------------
  * The PDF is the printable artifact (generated from the same data by
  * `npm run cv:pdf`), so this is not a second CV layout. It exists so an
  * accidental Ctrl+P is a readable light page, not a black rectangle with the
- * dock printed over it.
+ * menu printed over it.
  *
  * `body > :not(main)` is the whole chrome: the ambient layers, the spotlight,
- * the dock, the contact FAB and the Spotify pill are all direct children of
+ * the menu and the Spotify pill are all direct children of
  * body, because Providers renders a MotionConfig and no DOM node of its own.
  * The grain is a pseudo element on body, so it needs its own rule. Every rule
  * below is scoped to `.cv-sheet`, so printing any other route is unaffected.
@@ -649,6 +1244,7 @@
   /* Breadcrumbs, the download row, the footer: navigation has no meaning on
      paper, and the page it would point at is the one in your hand. */
   .cv-actions,
+  .cv-desk,
   main:has(.cv-sheet) footer {
     display: none !important;
   }
@@ -677,11 +1273,17 @@
   .cv-trace-hint {
     display: none !important;
   }
+  .cv-term {
+    text-decoration: none;
+  }
   .cv-skill {
     background: none !important;
     box-shadow: none !important;
   }
 
+  .cv-sheet {
+    display: block !important;
+  }
   /* One column on paper; the sticky rail would print as a narrow strip. */
   #cv-ledger {
     display: block !important;
@@ -701,5 +1303,68 @@
 
   .cv-sheet a {
     text-decoration: none;
+  }
+}
+
+/* A thin track and a plain white knob, the same in every browser. */
+.slider {
+  height: 1.5rem;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  --track: rgba(255, 255, 255, 0.16);
+}
+.slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--track);
+}
+.slider::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--track);
+}
+.slider::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1rem;
+  margin-top: calc(-0.5rem + 1.5px);
+  appearance: none;
+  border-radius: 50%;
+  background: #fff;
+}
+.slider::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.slider:focus-visible {
+  border-radius: 999px;
+  outline: 2px solid #828fff;
+  outline-offset: 3px;
+}
+
+/*
+ * The road so far (/about). The model fades out at its edges, and under the
+ * words, so they never compete with a lit window.
+ */
+.journey-view {
+  mask-image: linear-gradient(transparent, #000 14%, #000 82%, transparent);
+}
+@media (min-width: 1024px) {
+  .journey-view {
+    mask-image:
+      linear-gradient(transparent, #000 14%, #000 82%, transparent),
+      linear-gradient(90deg, transparent 4%, rgba(0, 0, 0, 0.14) 40%, #000 60%);
+    mask-composite: intersect;
+  }
+}
+@media (max-width: 1023px) {
+  .journey-card {
+    background: rgba(12, 12, 17, 0.9);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   }
 }

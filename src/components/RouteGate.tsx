@@ -9,8 +9,7 @@ import { usePathname } from 'next/navigation';
  * nothing of it).
  *
  * Used for ambient chrome that does not belong on a document: /cv is read by
- * recruiters, often on a phone after scanning a QR code, and a now-playing
- * pill or a second floating button over the first lines of a CV is noise.
+ * recruiters, and a now-playing pill over the lines of a CV is noise.
  */
 export default function RouteGate({
   hideOn,
