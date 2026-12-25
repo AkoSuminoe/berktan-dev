@@ -1,23 +1,10 @@
-import Image from 'next/image';
 import type { ReactNode } from 'react';
-import * as stills from '@/lib/stills';
+import type { CodeLine } from '@/lib/cv-skills';
 
 /*
- * What each preview shows. Facts come from cv.ts and the case studies; the
- * moving drawings explain an idea and say so ("Illustration"), because none
- * of them is a measurement.
+ * The small drawings on /cv. They explain an idea; none of them is a
+ * measurement, and the page says so.
  */
-export type Preview = {
-  name: string;
-  line: string;
-  note?: string;
-  link?: { href: string; label: string };
-  art: ReactNode;
-};
-
-function Still({ src, crop = 'object-contain p-2' }: { src: (typeof stills)['whisper']; crop?: string }) {
-  return <Image src={src} alt="" fill sizes="640px" className={crop} />;
-}
 
 const Art = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 320 180" fill="none" strokeLinecap="round" strokeLinejoin="round" className="cvp h-full w-full">
@@ -31,7 +18,7 @@ const GLOW = '#828fff';
 const INK = '#f5f5f7';
 
 /** Load comes and goes; copies of the service follow it. */
-const Pods = (
+export const Pods = (
   <Art>
     <path d="M20 150h280" stroke={SOFT} />
     <path className="cvp-draw" pathLength={1} d="M20 132c30 0 34-14 58-14s30-66 66-66 34 44 62 44 30 40 94 40" stroke={GLOW} strokeWidth={2} />
@@ -44,7 +31,7 @@ const Pods = (
 );
 
 /** The loop every reinforcement learning agent runs. */
-const Loop = (
+export const Loop = (
   <Art>
     <rect x={26} y={62} width={92} height={56} rx={14} fill="rgba(130,143,255,.14)" stroke={GLOW} />
     <rect x={202} y={62} width={92} height={56} rx={14} stroke={LINE} />
@@ -63,7 +50,7 @@ const Loop = (
 );
 
 /** Two estimates of one quantity that do not agree. */
-const Signals = (
+export const Signals = (
   <Art>
     <path d="M20 156h280M20 24v132" stroke={SOFT} />
     <path className="cvp-draw" pathLength={1} d="M24 120c34-6 42-52 78-50s40 38 76 30 44-58 118-48" stroke={GLOW} strokeWidth={2} />
@@ -74,7 +61,7 @@ const Signals = (
 );
 
 /** A wall of lines, a few of them the same problem, one report. */
-const Logs = (
+export const Logs = (
   <Art>
     {Array.from({ length: 10 }, (_, i) => {
       const bad = i === 2 || i === 5 || i === 8;
@@ -91,7 +78,7 @@ const Logs = (
 );
 
 /** The one number on the CV worth drawing. */
-const Coverage = (
+export const Coverage = (
   <Art>
     <circle cx={96} cy={90} r={52} stroke={SOFT} strokeWidth={9} />
     <circle className="cvp-ring" pathLength={100} cx={96} cy={90} r={52} stroke={GLOW} strokeWidth={9} strokeDasharray="86 100" transform="rotate(-90 96 90)" />
@@ -108,7 +95,7 @@ const Coverage = (
 );
 
 /** Radar on the left, someone sits down, the machine on the right wakes. */
-const Radar = (
+export const Radar = (
   <Art>
     <rect x={24} y={76} width={22} height={28} rx={4} fill="rgba(130,143,255,.16)" stroke={GLOW} />
     {[0, 1, 2].map((i) => (
@@ -125,62 +112,42 @@ const Radar = (
   </Art>
 );
 
-const STUDY = (slug: string) => ({ href: `/work/${slug}`, label: 'Open the case study' });
+const TONE = { key: GLOW, dim: '#6f6f7a' };
 
-export const previews: Record<string, Preview> = {
-  'volinor-backend': {
-    name: 'AimTrace',
-    line: 'The motion tracking app whose BLE data pipeline I built. The case study has a version you can play with.',
-    note: 'Sample recording',
-    link: STUDY('volinor'),
-    art: <Still src={stills.aimtrace} />,
-  },
-  wattscale: {
-    name: 'wattscale',
-    line: 'Pods follow the load. The question is what changes when the agent is told about energy as well.',
-    note: 'Illustration, no results yet',
-    art: Pods,
-  },
-  ppo: {
-    name: 'PPO',
-    line: 'Proximal policy optimisation. The agent acts, sees what it earned, and changes its policy in small clipped steps, so one bad batch cannot ruin it.',
-    note: 'Illustration',
-    art: Loop,
-  },
-  kepler: {
-    name: 'Kepler',
-    line: 'Estimates how much energy each pod uses. On a cloud VM that is a model rather than a meter, which is why I compare it with another one.',
-    note: 'Illustration',
-    art: Signals,
-  },
-  'berktan-dev': {
-    name: 'berktan.dev',
-    line: 'The laptop in my flat that sent you this page.',
-    link: STUDY('berktan-dev'),
-    art: <Still src={stills.laptopHero} crop="-translate-x-[32%] scale-[1.7] object-cover" />,
-  },
-  vigil: {
-    name: 'Vigil',
-    line: 'Reads the logs, puts related errors together and writes one incident report.',
-    note: 'Illustration',
-    art: Logs,
-  },
-  whisper: {
-    name: 'Whisper Subtitle Generator',
-    line: 'Audio or video in, subtitles out, on my own server.',
-    link: STUDY('whisper-subtitle-generator'),
-    art: <Still src={stills.whisper} />,
-  },
-  cs2: {
-    name: 'CS2 Server Creator',
-    line: 'Three layers that are tested apart from each other, and a suite that runs on every push.',
-    link: STUDY('cs2-server-creator'),
-    art: Coverage,
-  },
-  radarwake: {
-    name: 'radarwake',
-    line: 'The radar notices someone at the desk and the board presses the power button for them.',
-    note: 'Illustration',
-    art: Radar,
-  },
-};
+/** A few lines of the language, typed in one after another. */
+export const Code = ({ lines }: { lines: CodeLine[] }) => (
+  <Art>
+    {lines.map((line, i) => {
+      const y = 90 + (i - (lines.length - 1) / 2) * 25;
+      return (
+        <text key={i} x={24} y={y + 4} fontSize={12} fontFamily="var(--font-geist-mono), monospace" xmlSpace="preserve" className="cvp-type" style={{ animationDelay: `${i * 130}ms` }}>
+          {line.map(([text, tone], n) => (
+            <tspan key={n} fill={tone ? TONE[tone] : INK}>
+              {text}
+            </tspan>
+          ))}
+        </text>
+      );
+    })}
+  </Art>
+);
+
+/** Something passing through three places, each lighting as it arrives. */
+export const Flow = ({ steps }: { steps: readonly [string, string, string] }) => (
+  <Art>
+    <path d="M56 80h208" stroke={SOFT} strokeWidth={2} />
+    <path className="cvp-draw" pathLength={1} d="M56 80h208" stroke={GLOW} strokeWidth={2} />
+    {steps.map((step, i) => (
+      <g key={step} className="cvp-stop" style={{ animationDelay: `${i * 260}ms` }}>
+        <circle cx={56 + i * 104} cy={80} r={21} fill="#15151d" stroke={GLOW} strokeWidth={1.5} />
+        {i === 0 && <path d="M50 74l7 6-7 6" stroke={INK} strokeWidth={2} />}
+        {i === 1 && <path d="M151 74h18M151 80h18M151 86h11" stroke={INK} strokeWidth={2} />}
+        {i === 2 && <path d="M257 80l5 5 9-10" stroke={INK} strokeWidth={2} />}
+        <text x={56 + i * 104} y={128} fill={INK} fontSize={12.5} textAnchor="middle">
+          {step}
+        </text>
+      </g>
+    ))}
+    <circle className="cvp-run" cx={56} cy={80} r={4} fill={INK} />
+  </Art>
+);

@@ -21,22 +21,23 @@ function intro() {
   try {
     seen = sessionStorage.getItem('bs-intro');
   } catch {}
-  const { connection } = navigator as { connection?: { saveData?: boolean } };
+  const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
   if (
     seen ||
     location.hash ||
     connection?.saveData ||
+    /[23]g/.test(connection?.effectiveType ?? '') ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return;
 
   const wide = matchMedia('(min-width: 1024px)').matches;
   if (!wide) {
-    // On a phone the laptop sits below the copy, so the film starts centred
-    // and as wide as the screen, because the name in it has to fit, and
-    // settles into that place as the camera pulls back.
+    // On a phone the laptop sits below the copy. The film starts over the
+    // whole screen, because the burst has to go past its edges, and settles
+    // into that place while the metal turns into the laptop.
     const box = frame.getBoundingClientRect();
-    const fill = Math.min(innerWidth / box.width, innerHeight / (box.height * 0.42));
+    const fill = Math.max(1, innerWidth / box.width, innerHeight / box.height) * 1.01;
     frame.style.setProperty(
       '--intro-y',
       innerHeight / 2 - (box.top + box.height / 2) + 'px'
@@ -50,6 +51,7 @@ function intro() {
   const finish = (state: string) => {
     if (root.dataset.intro !== 'wait' && root.dataset.intro !== 'play') return;
     clearTimeout(timer);
+    clearTimeout(end);
     root.dataset.intro = state;
     skips.forEach((name) => removeEventListener(name, skip));
     try {
@@ -62,21 +64,36 @@ function intro() {
       video.load();
     }, 900);
   };
-  const timer = setTimeout(skip, 1200);
+  let end: ReturnType<typeof setTimeout> | undefined;
+  let timer = setTimeout(skip, 1200);
   skips.forEach((name) => addEventListener(name, skip, { passive: true }));
 
   video.addEventListener('playing', () => {
     if (root.dataset.intro !== 'wait') return;
     clearTimeout(timer);
     root.dataset.intro = 'play';
-    setTimeout(() => finish('ended'), 3400);
+    end = setTimeout(() => finish('ended'), 4350);
   });
   video.addEventListener('ended', () => finish('ended'));
-  video.addEventListener('error', skip);
+  const load = (codec: string) => {
+    video.src = `/3d/intro-${wide ? 'hero' : 'tall'}.${codec}.mp4`;
+    // Refused outright, as on an iPhone in low power mode. Anything else that
+    // goes wrong arrives as an error event.
+    video.play().catch((e) => e.name === 'NotAllowedError' && skip());
+  };
+  video.addEventListener('error', () => {
+    // Some browsers say they can play AV1 and then cannot. Once more, from the
+    // top, with the codec everything plays.
+    const state = root.dataset.intro;
+    if (!/av1/.test(video.src) || (state !== 'wait' && state !== 'play')) return skip();
+    clearTimeout(timer);
+    clearTimeout(end);
+    root.dataset.intro = 'wait';
+    timer = setTimeout(skip, 1200);
+    load('h264');
+  });
   video.muted = true;
-  const av1 = video.canPlayType('video/mp4; codecs="av01.0.08M.10"');
-  video.src = `/3d/intro-${wide ? 'hero' : 'tall'}.${av1 === 'probably' ? 'av1' : 'h264'}.mp4`;
-  video.play().catch(skip);
+  load(video.canPlayType('video/mp4; codecs="av01.0.08M.10"') === 'probably' ? 'av1' : 'h264');
 }
 
 export const INTRO_SCRIPT = `(${intro.toString()})()`;

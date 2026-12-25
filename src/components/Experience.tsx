@@ -118,7 +118,7 @@ export default function Experience() {
                       className="object-contain p-4"
                     />
                     <p className="absolute bottom-4 right-6 text-xs text-ink-dim">
-                      AimTrace, sample recording
+                      AimTrace, simulated
                     </p>
                   </div>
                 </div>

@@ -1,76 +1,54 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Crosshair, Pause, Play } from 'lucide-react';
 import * as stills from '@/lib/stills';
 import SceneFrame from '@/components/three/SceneFrame';
-import { attempts, COUNT, LENGTH, MOMENT, RATE } from './recording';
-import type { Clock } from './AimTraceCanvas';
+import { Range, type Shot } from './range';
+import { attempts } from './recording';
 
 const AimTraceCanvas = dynamic(() => import('./AimTraceCanvas'), { ssr: false });
 
-const W = 600;
-const H = 72;
+const sample: Shot[] = attempts.map(({ mark, hold, last, ring }) => ({ ...mark, hold, last, ring }));
 
-/** Speed over time as one filled shape. */
-function strip(pick: number) {
-  const { speed } = attempts[pick];
-  let d = `M0 ${H}`;
-  for (let i = 0; i < COUNT; i += 3) {
-    const y = H - Math.min(1, Math.sqrt(speed[i] / 260)) * (H - 8);
-    d += `L${((i / (COUNT - 1)) * W).toFixed(1)} ${y.toFixed(1)}`;
-  }
-  return `${d}L${W} ${H}Z`;
-}
-
+/*
+ * The practice range: it runs by itself, and anyone can take a shot. Numbers
+ * under it are read from the movement that was just made, by the same sums
+ * for the sample attempts and for the visitor's own.
+ */
 export default function AimTrace() {
-  const [pick, setPick] = useState(4);
+  const [shots, setShots] = useState<Shot[]>(sample);
   const [live, setLive] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const clock = useRef<Clock>({ t: LENGTH, playing: false, flat: true });
-  const bar = useRef<HTMLInputElement>(null);
-  const done = useRef<SVGRectElement>(null);
-  const line = useRef<SVGLineElement>(null);
-  const time = useRef<HTMLSpanElement>(null);
-
-  // The clock runs in the render loop; the strip is moved from there, not by
-  // React, so nothing re-renders while it plays.
-  const show = useCallback((t: number) => {
-    const x = (t / LENGTH) * W;
-    if (bar.current) bar.current.value = String(t);
-    done.current?.setAttribute('width', x.toFixed(1));
-    line.current?.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
-    if (time.current) time.current.textContent = `${t.toFixed(2)} s`;
-    setPlaying(clock.current.playing);
-  }, []);
-
-  const play = useCallback((from = 0) => {
-    clock.current = { t: from, playing: true, flat: false };
-    setPlaying(true);
-  }, []);
-
+  const [paused, setPaused] = useState(false);
+  const [range] = useState(
+    () =>
+      new Range((_, all) => {
+        setShots(all);
+        setPaused(false);
+      })
+  );
   useEffect(() => {
-    if (!live) return;
-    setPick(0);
-    play();
-  }, [live, play]);
+    if (live) setShots([]);
+    else setShots(sample);
+  }, [live]);
 
-  const a = attempts[pick];
+  const shot = shots[shots.length - 1];
   return (
     <div>
       <SceneFrame
         still={stills.aimtrace}
-        alt="A small motion sensor sending a ribbon of movement through the air into a paper target, where it ends in a mark near the middle."
+        tall={stills.aimtraceTall}
+        alt="A gloved hand aims a pistol at a paper target. A small sensor under the barrel sends the movement to a phone, which draws the path of the aim and the angle of the hand."
         sizes="(min-width: 1152px) 1104px, 100vw"
-        className="aspect-[4/3] w-full sm:aspect-[2/1]"
+        className="aim-view aspect-[5/7] w-full sm:aspect-[2/1]"
         media="all"
         onLive={setLive}
       >
-        {(scene) => <AimTraceCanvas pick={pick} clock={clock} onTick={show} {...scene} />}
+        {(scene) => <AimTraceCanvas range={range} {...scene} />}
       </SceneFrame>
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-ink">The sensor side.</h2>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-dim sm:text-base">
@@ -81,93 +59,53 @@ export default function AimTrace() {
         </div>
 
         <div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {attempts.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-pressed={pick === i}
-                aria-label={`Attempt ${i + 1}`}
-                onClick={() => {
-                  setPick(i);
-                  if (live) play();
-                }}
-                className={`h-9 w-9 rounded-full text-sm tabular-nums transition-[transform,background-color,color] duration-200 ease-out-strong active:scale-[0.95] ${
-                  pick === i ? 'bg-white text-abyss' : 'bg-white/[0.05] text-ink-dim hover:text-ink'
-                }`}
-              >
-                {i + 1}
-              </button>
-            ))}
-            {live && (
+          {live && (
+            <div className="mb-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => {
-                  const c = clock.current;
-                  if (c.playing) {
-                    c.playing = false;
-                    setPlaying(false);
-                  } else play(c.t >= LENGTH - 0.01 ? 0 : c.t);
+                  setPaused(false);
+                  range.fireHere();
                 }}
-                className="ml-auto inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition-[transform,background-color] duration-200 ease-out-strong hover:bg-white/[0.06] active:scale-[0.97]"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-abyss transition-transform duration-[160ms] ease-out-strong active:scale-[0.97]"
               >
-                {playing ? <Pause className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Play className="h-3.5 w-3.5" strokeWidth={1.5} />}
-                {playing ? 'Pause' : 'Replay'}
+                <Crosshair aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+                Take a shot
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  range.paused = !paused;
+                  setPaused(!paused);
+                }}
+                className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition-[transform,background-color] duration-[160ms] ease-out-strong hover:bg-white/[0.06] active:scale-[0.97]"
+              >
+                {paused ? <Play aria-hidden className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Pause aria-hidden className="h-3.5 w-3.5" strokeWidth={1.5} />}
+                {paused ? 'Play' : 'Pause'}
+              </button>
+              <p className="basis-full text-sm text-ink-dim">
+                <span className="[@media(pointer:coarse)]:hidden">Or aim with the mouse and click.</span>
+                <span className="hidden [@media(pointer:coarse)]:inline">Or tap where the shot should go.</span>
+              </p>
+            </div>
+          )}
 
-          <div className="relative mt-4 rounded-2xl bg-white/[0.03] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus-within:shadow-[inset_0_0_0_1px_rgba(130,143,255,0.7)]">
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[4.5rem] w-full" aria-hidden="true">
-              <defs>
-                <clipPath id="aim-done">
-                  <rect ref={done} width={W} height={H} />
-                </clipPath>
-              </defs>
-              <path d={strip(pick)} className="fill-white/[0.09]" />
-              <path d={strip(pick)} clipPath="url(#aim-done)" className="fill-glow/70" />
-              <rect x={((MOMENT - 0.2) / LENGTH) * W} width={(0.2 / LENGTH) * W} height={H} className="fill-white/10" />
-              <line ref={line} transform={`translate(${W} 0)`} y2={H} className="stroke-ink" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-            </svg>
-            <input
-              ref={bar}
-              type="range"
-              min={0}
-              max={LENGTH}
-              step={1 / RATE}
-              defaultValue={LENGTH}
-              aria-label="Position in the recording, in seconds"
-              disabled={!live}
-              onInput={(e) => {
-                clock.current.t = Number(e.currentTarget.value);
-                clock.current.playing = false;
-                clock.current.flat = false;
-              }}
-              className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0 disabled:cursor-default"
-            />
-          </div>
-
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 font-mono text-xs tabular-nums text-ink-dim sm:grid-cols-4">
+          <dl className="grid grid-cols-3 gap-x-6">
             {[
-              ['Hold', `${a.hold.toFixed(1)} mm`],
-              ['Last 0.2 s', `${a.last.toFixed(1)} mm`],
-              ['Ring', String(a.ring)],
+              ['Ring', shot ? String(shot.ring) : '–'],
+              ['Hold', shot ? `${shot.hold.toFixed(1)} mm` : '–'],
+              ['Last 0.2 s', shot ? `${shot.last.toFixed(1)} mm` : '–'],
             ].map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
-                <dd className="mt-1 text-ink">{v}</dd>
+                <dt className="text-sm text-ink-dim">{k}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-ink">{v}</dd>
               </div>
             ))}
-            <div>
-              <dt>Time</dt>
-              <dd className="mt-1 text-ink">
-                <span ref={time}>{LENGTH.toFixed(2)} s</span>
-              </dd>
-            </div>
           </dl>
-          <p className="mt-4 text-xs leading-relaxed text-ink-dim">
-            Sample recording, made up for this page. This is my own drawing of the idea, not a
-            screen from the app.
+          <p className="mt-5 text-[13px] leading-relaxed text-ink-dim">
+            Hold is how far the aim drifted in the second before the shot, last 0.2 s how far it
+            moved while the trigger went. Simulated movement, made up for this page. This is my own
+            drawing of the idea, not a screen from the app.
           </p>
         </div>
       </div>

@@ -279,10 +279,10 @@ src/
     hero/                    laptop scene and the opening film
     room/                    the hobby room and its six games
     pc/                      the desktop on /lab
-    aimtrace/                the sample recording on the Volinor case study
+    aimtrace/                the simulated firing range on the Volinor case study
     journey/                 the road on /about, moved by scroll
     lab/                     the autoscaler toy on /lab
-    cv/                      the CV sheet, its bent paper and the previews
+    cv/                      the CV page, its skill box and the small drawings
     whisper/                 subtitle demo and the scene above it
     SpotlightCursor.tsx      cursor-following light
     CinematicSection.tsx     scroll-linked section wrapper
@@ -301,6 +301,8 @@ src/
     case-studies.ts          case study content
     navigation.ts            top-level pages, read by both menus
     hobbies.ts               off-the-clock content
+    cv.ts                    the CV, read by /cv and the PDF generator
+    cv-skills.ts             what the box on /cv says about each skill
     journey.ts               the stops on the /about road
     stills.ts                the pictures the 3D scenes start as
     pc-parts.ts              names and notes for the desktop's parts

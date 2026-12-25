@@ -3,12 +3,14 @@
  *
  *   python scripts/blender/textures.py  .blender/tex
  *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender final
- *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:hero:0:192
- *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:tall:0:192
+ *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:hero:0:258
+ *   blender -b -P scripts/blender/laptop.py -- .blender/tex .blender intro:tall:0:258
+ *   python scripts/blender/glow.py .blender hero|tall
  *   blender -b -P scripts/blender/room.py -- .blender/tex .blender final
  *   python scripts/blender/lightmap.py .blender
  *   blender -b -P scripts/blender/pc.py -- .blender/tex .blender final
  *   blender -b -P scripts/blender/lab.py -- .blender/tex .blender crt|rack
+ *   blender -b -P scripts/blender/aim.py -- .blender/tex .blender final
  *   node scripts/blender/pack.mjs .blender [film|stills|models]
  *
  * Needs ffmpeg on PATH. The GLB optimiser runs through npx rather than being a
@@ -36,20 +38,23 @@ if (!only || only === 'stills') {
 }
 
 if (!only || only === 'film') {
-  for (const [name, box] of [['hero', '1920x1080'], ['tall', '720x1280']]) {
-    const frames = path.join(raw, `intro-${name}`);
+  for (const name of ['hero', 'tall']) {
+    // Already on the page colour, so the film starts from the page itself.
+    const frames = path.join(raw, `intro-${name}-lit`);
     if (!existsSync(frames)) continue;
-    // Laid over the page colour, so the film starts from the page itself.
-    const input = ['-y', '-v', 'error', '-framerate', '60', '-i', path.join(frames, '%04d.png'),
-      '-f', 'lavfi', '-i', `color=0x050506:s=${box}:r=60`];
-    const filter = '[1][0]overlay=shortest=1:format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=';
+    const input = ['-y', '-v', 'error', '-framerate', '60', '-i', path.join(frames, '%04d.png')];
+    // Thousands of droplets are the most a codec can be asked for. A touch of
+    // smoothing and a smaller frame keep it at two or three megabytes; the
+    // first second, before the burst, is a tenth of one.
+    const filter = (w, h) => `scale=${w}:${h}:flags=lanczos:out_color_matrix=bt709:out_range=tv,hqdn3d=1.5:1.5:3:3,format=`;
     const tags = ['-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-colorspace', 'bt709', '-an', '-movflags', '+faststart'];
-    for (const [codec, pix, args] of [
-      ['h264', 'yuv420p', ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', '22', '-profile:v', 'high']],
-      ['av1', 'yuv420p10le', ['-c:v', 'libsvtav1', '-preset', '4', '-crf', '32']],
+    const tall = name === 'tall';
+    for (const [codec, size2, pix, args] of [
+      ['h264', tall ? [576, 1024] : [1280, 720], 'yuv420p', ['-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-aq-mode', '3', '-profile:v', 'high']],
+      ['av1', tall ? [720, 1280] : [1600, 900], 'yuv420p10le', ['-c:v', 'libsvtav1', '-preset', '4', '-crf', '54']],
     ]) {
       const to = path.join(out, `intro-${name}.${codec}.mp4`);
-      execFileSync('ffmpeg', [...input, '-filter_complex', filter + pix, ...tags, ...args, to], { stdio: ['ignore', 'ignore', 'ignore'] });
+      execFileSync('ffmpeg', [...input, '-vf', filter(...size2) + pix, ...tags, ...args, to], { stdio: ['ignore', 'ignore', 'ignore'] });
       console.log(size(to));
     }
   }

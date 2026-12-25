@@ -31,13 +31,6 @@
  * It refuses to write inside this repository, so the phone-bearing file can
  * never be committed or served by accident.
  *
- * A picture of the page for the paper on /cv, without touching the PDF:
- *
- *   npm run cv:pdf -- --sheet
- *
- * It writes src/lib/cv-sheet.webp and src/lib/cv-sheet.json, which says how far
- * down the page each entry sits, so the paper can mark the one being read.
- *
  * Node 24 strips the types from cv.ts on import; cv.ts is import-free for this.
  */
 import { spawnSync } from 'node:child_process';
@@ -56,11 +49,9 @@ import { dirname, join, relative, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHEET = process.argv.includes('--sheet');
 const PRIVATE = process.argv.includes('--private');
 const outArg = process.argv.find((a) => a.startsWith('--out='))?.slice('--out='.length);
 const PHONE = PRIVATE ? process.env.CV_PHONE?.trim() : undefined;
-if (SHEET && PRIVATE) throw new Error('--sheet is for the public page only.');
 if (PRIVATE) {
   if (!PHONE) throw new Error('--private needs CV_PHONE in the environment.');
   if (!outArg) throw new Error('--private needs --out=<path outside this repository>.');
@@ -203,7 +194,7 @@ ${FONTS.map(
 <section class="skills">
   <h2>Technical skills</h2>
   ${cv.skills
-    .map((g) => `<p data-mark="${esc(g.skills.map((s) => s.id).join(' '))}"><b>${esc(g.label)}:</b> ${g.skills.map((s) => esc(s.pdf ?? s.label)).join(', ')}</p>`)
+    .map((g) => `<p><b>${esc(g.label)}:</b> ${g.skills.map((s) => esc(s.pdf ?? s.label)).join(', ')}</p>`)
     .join('\n  ')}
 </section>
 
@@ -211,7 +202,7 @@ ${FONTS.map(
   <h2>Experience</h2>
   ${cv.experience
     .map(
-      (r) => `<div class="entry" data-mark="${esc(r.id)}">
+      (r) => `<div class="entry">
     <div class="row"><h3>${esc(r.role)}<span class="org">, ${esc(r.company)}, ${esc(r.location)}</span></h3><span class="when">${esc(r.period)}</span></div>
     ${bullets(r.bullets, evidenceInline(r.evidence))}
   </div>`,
@@ -229,7 +220,7 @@ ${FONTS.map(
       ].filter(Boolean);
       /* Finished work has no tag, so its right column is free for the link. */
       const linkRight = right.length === 0 && p.evidence?.length;
-      return `<div class="entry" data-mark="${esc(p.id)}">
+      return `<div class="entry">
     <div class="row"><h3>${esc(p.name)}<span class="org"><span class="sep"> | </span>${esc(p.stack)}</span></h3><span class="when">${
       linkRight ? evidenceInline(p.evidence).trim() : right.join('<span class="sep"> | </span>')
     }</span></div>
@@ -271,41 +262,6 @@ function findChrome() {
   const found = candidates.find((p) => existsSync(p));
   if (!found) throw new Error('No Chrome or Chromium found. Set CHROME_PATH.');
   return found;
-}
-
-/* --sheet: the same page as a picture, plus where each entry is on it. */
-if (SHEET) {
-  const { default: sharp } = await import('sharp');
-  const dir = mkdtempSync(join(tmpdir(), 'cv-sheet-'));
-  try {
-    const page = join(dir, 'cv.html');
-    const shot = join(dir, 'sheet.png');
-    // On screen @page does nothing, so the margins become padding.
-    const [w, h] = [794, 1123];
-    const screen = `<style>html{background:#fff;overflow:hidden}body{width:${w}px;height:${h}px;padding:10mm 14mm 9mm}</style>
-<script>document.fonts.ready.then(()=>{const m={};document.querySelectorAll('[data-mark]').forEach(e=>{const r=e.getBoundingClientRect();for(const id of e.dataset.mark.split(' '))m[id]=[+(r.top/${h}).toFixed(4),+(r.bottom/${h}).toFixed(4)]});document.body.dataset.marks=JSON.stringify(m)})</script>`;
-    writeFileSync(page, html.replace('</head>', `${screen}</head>`), 'utf8');
-    const run = (...args) => {
-      const out = spawnSync(
-        findChrome(),
-        ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${join(dir, 'profile')}`,
-          '--hide-scrollbars', `--window-size=${w},${h}`, '--virtual-time-budget=4000', ...args, pathToFileURL(page).href],
-        { encoding: 'utf8', timeout: 60_000 },
-      );
-      if (out.status !== 0) throw new Error(`Chrome failed (${out.status}): ${out.stderr}`);
-      return out.stdout;
-    };
-    run('--force-device-scale-factor=2', `--screenshot=${shot}`);
-    const marks = run('--dump-dom').match(/data-marks="([^"]+)"/)?.[1].replace(/&quot;/g, '"');
-    if (!marks) throw new Error('Could not measure the entries.');
-    const out = join(ROOT, 'src', 'lib', 'cv-sheet');
-    await sharp(shot).resize(832).webp({ quality: 72 }).toFile(`${out}.webp`);
-    writeFileSync(`${out}.json`, JSON.stringify(JSON.parse(marks), null, 2) + '\n');
-    console.log(`Wrote ${out}.webp (${Math.round(statSync(`${out}.webp`).size / 1024)} KB) and .json`);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-  process.exit(0);
 }
 
 /* Chrome writes into a fresh temp dir; the draft only replaces OUT after every

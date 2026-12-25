@@ -482,135 +482,223 @@ def smooth(t):
 
 
 class Film:
-    """The opening. His things fly in and spell BERKTAN in front of the dark
-    laptop, every letter drops into its own key, and the camera backs out to
-    the still. Lengths are in seconds."""
-    END = 3.2
-    DROP, FALL = 1.62, .44  # first letter leaves; how long it falls
+    """The opening. A drop of liquid metal hangs in the dark, tightens and
+    bursts. Time all but stops while the camera swings round the pieces; then
+    they pour into the shape of a laptop, and the metal runs off the real one.
+    Lengths are in seconds."""
+    END = 4.3
+    BURST, GATHER, SOLID, DRAIN = 1.05, 2.15, 3.12, 3.2
 
     def __init__(self, name):
-        import letters
-        self.a, self.b = SHOTS['macro' if name == 'hero' else 'tallMacro'], SHOTS[name]
-        font = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'assets', 'Inter-SemiBold.ttf'))
-        self.pieces, mats = letters.build(T, font)
-        pose(self.a)
+        self.hero = name == 'hero'
+        self.b = SHOTS[name]
+        rnd = random.Random(5)
         bpy.context.view_layer.update()
-        eye = cam.matrix_world.copy()
-        self.far = 1.4 if name == 'hero' else 1.9
-        high = 2 * self.far * math.tan(math.radians(self.a['fov']) / 2)
-        wide = high * self.b['aspect']
-        rows = ['BERKTAN'] if name == 'hero' else ['BERK', 'TAN']
-        self.k = wide * (.86 if name == 'hero' else .9) / (max(map(len, rows)) * .86)
-        # The letters stand in a plane facing the camera.
-        face = eye @ Matrix.Translation((0, 0, -self.far)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
-        self.turn = face.to_quaternion()
-        self.letters = []
-        rnd = random.Random(8)
-        for r, row in enumerate(rows):
-            for i, c in enumerate(row):
-                e = empty('Letter_' + c)
-                e.rotation_mode = 'QUATERNION'
-                at = Vector(((i - (len(row) - 1) / 2) * .86, 0, ((len(rows) - 1) / 2 - r) * 1.2))
-                home = face @ (at * self.k)
-                key = next(k for k in KEYS if k['label'] == c)
-                parts = []
-                for j, o in enumerate(self.pieces[c]):
-                    o.parent = e
-                    spin = rnd.choice((-1, 1))
-                    a = math.atan2(at.z + rnd.uniform(-.5, .5), at.x + rnd.uniform(-1.2, 1.2)) if rnd.random() < .7 else rnd.uniform(0, 6.28)
-                    start = Vector((math.cos(a) * 5.4, rnd.uniform(-3.0, 1.2), math.sin(a) * 3.6)) - at * .5
-                    parts.append((o, o.location.copy(), o.rotation_euler.copy(), start, Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), spin * rnd.uniform(.6, 1.2))) * 4,
-                                  .16 * (len(self.letters) > 0) - .1 + len(self.letters) * .058 + j * (.045 if len(self.pieces[c]) < 6 else .03)))
-                self.letters.append((c, e, home, Vector((key['x'], KY + key['y'], .185)), parts))
-        # A few loose things that only pass through.
-        self.loose = []
-        tones = ['Orange', 'White', 'Gold', 'Pearl', 'Red', 'Glow', 'Copper']
-        for i in range(26):
-            r = rnd.uniform(.03, .1)
-            kind = i % 3
-            bm = ball_bm(r, sub=3) if kind == 0 else cyl_bm(r * .8, r * .5, 6, edge=r * .1) if kind == 1 else plate_bm(closed_path([(-r, r * .9), (0, r), (r, r * .9), (r * .55, -r * .3), (0, -r * 1.2), (-r * .55, -r * .3)], 4), r * .16, r * .03)
-            o = add(f'Name_loose_{i}', bm, mats['White' if kind == 0 and i % 2 else tones[i % 7]], None)
-            self.loose.append((o, Vector((rnd.uniform(-7, 7), rnd.uniform(-3.5, 2.5), rnd.choice((-1, 1)) * rnd.uniform(3, 6))), Vector((rnd.uniform(-7, 7), rnd.uniform(-3, 2), rnd.uniform(-5, 5))),
-                               Vector((rnd.uniform(-9, 9), rnd.uniform(-9, 9), rnd.uniform(-9, 9))), rnd.uniform(-.5, .5), rnd.uniform(.9, 1.5)))
-        self.face = face
-        # Light of their own, which the laptop does not see.
-        own = bpy.data.collections.new('Name')
-        bpy.context.scene.collection.children.link(own)
-        for o in bpy.data.objects:
-            if o.name.startswith('Name_'):
-                own.objects.link(o)
-        self.lamps = []
-        for n, at, size_, power, tone in (('NKey', (-1.6, -2.2, 2.4), (2.4, .8), 7.5, (1, .98, .95)), ('NRim', (2.6, 1.6, 1.4), (.5, 2.4), 15, (.56, .62, 1)),
-                                          ('NEdge', (-2.8, 1.2, .2), (.4, 2.4), 9, (.62, .68, 1)), ('NFill', (1.2, -3, -.8), (3, .8), 3.2, (.9, .92, 1))):
-            l = area(n, face @ (Vector(at) * .8), face @ Vector((0, 0, 0)), size_, power * (self.far / 1.4) ** 2, tone)
-            l.light_linking.receiver_collection = own
-            self.lamps.append((l.data, l.data.energy))
-        self.studio = [(o.data, o.data.energy) for o in bpy.data.objects if o.type == 'LIGHT' and not o.name.startswith('N')]
+        self.mid = Vector((0, .1, .95))
+        # Where the metal ends up: a skin just off everything the camera sees.
+        skin = []
+        dg = bpy.context.evaluated_depsgraph_get()
+        eye = Vector(self.b['from'])
+        step = .083
+        def sheet(m, w, d, off):
+            nx, ny = int(w / step), int(d / step)
+            for i in range(nx + 1):
+                for j in range(ny + 1):
+                    jx, jy = rnd.uniform(-.06, .06) * step, rnd.uniform(-.06, .06) * step
+                    if i in (0, nx): jx = 0
+                    if j in (0, ny): jy = 0
+                    skin.append(m @ Vector((-w / 2 + w * i / nx + jx, -d / 2 + d * j / ny + jy, off)))
+        lid_m = lid.matrix_world
+        sheet(Matrix.Translation((0, 0, .1)), W - .06, D - .06, 0)
+        sheet(lid_m @ Matrix.Translation((0, -LD / 2, .0)), W - .06, LD - .04, .0)
+        for i in range(44):  # the front edge and the sides, seen from low down
+            skin.append(Vector((-W / 2 + .04 + (W - .08) * i / 43, -D / 2 + .03, -.02)))
+        n = len(skin)
+        self.n = n
+        me = bpy.data.meshes.new('Liquid')
+        me.vertices.add(n)
+        me.attributes.new('size', 'FLOAT', 'POINT')
+        self.me = me
+        self.o = bpy.data.objects.new('Liquid', me)
+        bpy.context.scene.collection.objects.link(self.o)
+        self.nodes()
+        order = list(range(n)); rnd.shuffle(order)
+        self.p = []
+        for i in range(n):
+            # In the drop: an even ball. Then outwards, a few much further.
+            v = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+            rr = rnd.random() ** (1 / 3)
+            far = 1.0 + 3.4 * rnd.random() ** 1.3
+            big = rnd.random() ** 7
+            home = skin[order[i]]
+            wait = .3 * rnd.random() + .1 * (home.z / 2.6)
+            self.p.append((v, rr, far, .018 + .075 * rnd.random() ** 2.6 + .13 * big, home, wait, rnd.uniform(0, 6.28), rnd.uniform(.75, 1.3)))
+        import numpy as np
+        self.np = np
+        self.dirs = np.array([p[0] for p in self.p]); self.rr = np.array([p[1] for p in self.p])
+        self.far = np.array([p[2] for p in self.p]); self.r = np.array([p[3] for p in self.p])
+        self.home = np.array([p[4] for p in self.p]); self.wait = np.array([p[5] for p in self.p])
+        self.ph = np.array([p[6] for p in self.p]); self.var = np.array([p[7] for p in self.p])
+        # A few directions the metal reaches out in before it goes.
+        sp = np.array([Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized() for _ in range(46)])
+        self.spike = np.max(self.dirs @ sp.T, axis=1)
+        # Those same directions become arms when it bursts: a run of metal
+        # from the middle out, thinning, rather than a cloud of beads.
+        arm = np.clip((self.spike - .86) / .14, 0, 1)
+        pull = np.array([sp[k] for k in np.argmax(self.dirs @ sp.T, axis=1)])
+        lean = self.dirs + (pull - self.dirs) * (arm ** .5 * .86)[:, None]
+        self.out_dir = lean / np.linalg.norm(lean, axis=1)[:, None]
+        long = np.array([.7 + 1.1 * rnd.random() for _ in sp])[np.argmax(self.dirs @ sp.T, axis=1)]
+        self.far = np.where(arm > .12, 3.4 * long * self.rr ** 2.2, self.far)
+        self.r = np.where(arm > .12, .036 + .1 * (1 - self.rr) + .06 * (self.rr > .98) + .5 * np.maximum(0, self.r - .07), self.r)
+        self.core = area('Core', self.mid + Vector((0, 0, 0)), self.mid + Vector((0, -1, 0)), (.1, .1), 0, (1, .55, .25)).data
+        c = bpy.data.lights.new('Heart', 'POINT'); c.color = (1, .5, .22); c.shadow_soft_size = .18
+        h = bpy.data.objects.new('Heart', c); h.location = self.mid; bpy.context.scene.collection.objects.link(h)
+        self.heart = c
+        self.studio = [(o.data, o.data.energy) for o in bpy.data.objects if o.type == 'LIGHT' and o.name not in ('Core', 'Heart')]
+        self.world()
+        self.real = [o for o in bpy.data.objects if o.type == 'MESH' and o.name != 'Liquid']
+
+    def nodes(self):
+        """Points to a skin: overlapping balls melt into one surface."""
+        g = bpy.data.node_groups.new('Liquid', 'GeometryNodeTree')
+        g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+        g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+        N, L = g.nodes, g.links
+        i, o = N.new('NodeGroupInput'), N.new('NodeGroupOutput')
+        size_ = N.new('GeometryNodeInputNamedAttribute'); size_.data_type = 'FLOAT'; size_.inputs['Name'].default_value = 'size'
+        pts = N.new('GeometryNodeMeshToPoints'); L.new(i.outputs[0], pts.inputs['Mesh']); L.new(size_.outputs['Attribute'], pts.inputs['Radius'])
+        vol = N.new('GeometryNodePointsToVolume'); L.new(pts.outputs[0], vol.inputs['Points']); L.new(size_.outputs['Attribute'], vol.inputs['Radius'])
+        for s_ in vol.inputs:
+            if s_.name == 'Resolution Mode': s_.default_value = 'Size'
+            if s_.name == 'Voxel Size': s_.default_value = .026 if MODE.startswith('story') else .019
+        mesh = N.new('GeometryNodeVolumeToMesh'); L.new(vol.outputs[0], mesh.inputs['Volume']); mesh.inputs['Threshold'].default_value = .12
+        self.voxels = [s_ for s_ in vol.inputs if s_.name == 'Voxel Size'][0]
+        # Relax it, so necks between drops pull thin the way a liquid's do.
+        pos = N.new('GeometryNodeInputPosition')
+        blur = N.new('GeometryNodeBlurAttribute'); blur.data_type = 'FLOAT_VECTOR'
+        blur.inputs['Iterations'].default_value = 7
+        self.blur = blur.inputs['Iterations']
+        L.new(pos.outputs[0], [s_ for s_ in blur.inputs if s_.enabled and s_.name == 'Value'][0])
+        sp = N.new('GeometryNodeSetPosition'); L.new(mesh.outputs[0], sp.inputs['Geometry'])
+        L.new([s_ for s_ in blur.outputs if s_.enabled][0], sp.inputs['Position'])
+        sh = N.new('GeometryNodeSetShadeSmooth'); L.new(sp.outputs[0], sh.inputs[0])
+        m = N.new('GeometryNodeSetMaterial')
+        chrome = mat('Metal', (.86, .87, .95), 1, .035)
+        b = chrome.node_tree.nodes['Principled BSDF']
+        b.inputs['Thin Film Thickness'].default_value = 420
+        b.inputs['Thin Film IOR'].default_value = 1.6
+        m.inputs['Material'].default_value = chrome
+        L.new(sh.outputs[0], m.inputs[0]); L.new(m.outputs[0], o.inputs[0])
+        mod = self.o.modifiers.new('Skin', 'NODES'); mod.node_group = g
+
+    def world(self):
+        """Something for the metal to reflect: long coloured lights in a dark
+        room. Gone by the time the real laptop is out."""
+        w = bpy.context.scene.world.node_tree
+        N, L = w.nodes, w.links
+        bg = N['Background']
+        co = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); L.new(co.outputs['Generated'], mp.inputs[0])
+        self.spin = mp.inputs['Rotation']
+        out = None
+        for at, width, tone, k in (((.2, -.4, .88), .13, (1, .96, .9), 7), ((-.93, .25, .1), .17, (.09, .13, 1), 8), ((.94, .3, -.05), .13, (1, .13, .015), 8),
+                                   ((.1, .55, -.82), .17, (.4, .02, .75), 2.6), ((-.45, -.8, .35), .045, (.75, .85, 1), 6), ((.6, -.75, -.3), .06, (.02, .4, .95), 3)):
+            d = N.new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; L.new(mp.outputs[0], d.inputs[0]); d.inputs[1].default_value = Vector(at).normalized()
+            r = N.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHERSTEP'; L.new(d.outputs['Value'], r.inputs[0])
+            r.inputs[1].default_value = 1 - width * 1.9; r.inputs[2].default_value = 1 - width * .35
+            c = N.new('ShaderNodeVectorMath'); c.operation = 'SCALE'; c.inputs[0].default_value = tone
+            q = N.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = k; L.new(r.outputs[0], q.inputs[0]); L.new(q.outputs[0], c.inputs['Scale'])
+            if out:
+                a = N.new('ShaderNodeVectorMath'); L.new(out, a.inputs[0]); L.new(c.outputs[0], a.inputs[1]); out = a.outputs[0]
+            else:
+                out = c.outputs[0]
+        lamp = N.new('ShaderNodeBackground'); L.new(out, lamp.inputs[0]); self.glare = lamp.inputs[1]
+        add_ = N.new('ShaderNodeAddShader'); L.new(bg.outputs[0], add_.inputs[0]); L.new(lamp.outputs[0], add_.inputs[1])
+        L.new(add_.outputs[0], next(n for n in N if n.type == 'OUTPUT_WORLD').inputs[0])
+
+    def liquid(self, t):
+        np = self.np
+        # Drop.
+        beat = 1 + .035 * math.sin(t * 7.5)
+        tight = smooth((t - .55) / .45)
+        R = .62 * beat * (1 - .2 * tight) * (.55 + .45 * smooth((t + .25) / .7))
+        d = self.dirs
+        wob = .1 * (np.sin(d[:, 0] * 3.1 + t * 5.2) * np.cos(d[:, 2] * 2.6 - t * 4.1) + .6 * np.sin(d[:, 1] * 4.3 + t * 6.3))
+        spikes = np.clip((self.spike - .95) / .05, 0, 1) ** 2 * tight * (.85 + .3 * math.sin(t * 26))
+        ball = d * (self.rr * R * (1 + wob + spikes))[:, None]
+        # Out, fast, and then hardly moving at all.
+        u = max(0, t - self.BURST)
+        out = 1 - math.exp(-u * 7.5)
+        reach = self.far * (out + u * .09)
+        swirl = u * .16
+        c, s_ = math.cos(swirl), math.sin(swirl)
+        q = self.out_dir * (self.rr * R + reach)[:, None]
+        flung = np.stack([q[:, 0] * c - q[:, 1] * s_, q[:, 0] * s_ + q[:, 1] * c, q[:, 2] * .82], 1)
+        k = smooth(u / .06)
+        at = ball * (1 - k) + flung * k + np.array(self.mid)
+        # Home, on a curl.
+        g = np.clip((t - self.GATHER - self.wait) / (self.SOLID - self.GATHER - .42), 0, 1)
+        e = np.where(g < .5, 4 * g ** 3, 1 - (2 - 2 * g) ** 3 / 2)
+        a = (1 - e) * 0 + np.sin(e * math.pi) * 1.15 * self.var
+        way = at + (self.home - at) * e[:, None]
+        rel = way - np.array(self.mid)
+        ca, sa = np.cos(a), np.sin(a)
+        curl = np.stack([rel[:, 0] * ca - rel[:, 1] * sa, rel[:, 0] * sa + rel[:, 1] * ca, rel[:, 2]], 1) + np.array(self.mid)
+        # In the drop the balls are fat enough to be one body.
+        size_ = (.2 * (1 - out) + self.r * out) * (1 - e) + .105 * e
+        # Off again, from the top down, and it falls as it thins.
+        top = 1 - self.home[:, 2] / 2.7
+        f = np.clip((t - self.DRAIN - top * .3 - .05 * np.sin(self.ph + self.home[:, 0] * 5)) / .34, 0, 1)
+        curl[:, 2] -= f ** 2 * .5
+        curl[:, 1] -= f ** 2 * .1
+        size_ = size_ * (1 - f) ** 1.2
+        size_[size_ < .012] = 0
+        self.me.vertices.foreach_set('co', curl.astype('f').ravel())
+        self.me.attributes['size'].data.foreach_set('value', size_.astype('f'))
+        self.me.update()
+        self.o.hide_render = bool(size_.max() < .012)
+        self.blur.default_value = round(24 - 12 * tight) if t < self.BURST else 8 if t < self.SOLID - .22 else round(8 + 26 * smooth((t - self.SOLID + .22) / .2))
+
+    def still_part(self, t):
+        """Everything that is not metal: camera, lamps, the machine itself."""
+        z = self.b['aspect'] < 1
+        shut = 1 - smooth((t - 2.0) / 1.85)
+        a = SHOTS[('hero' if self.hero else 'tall')]
+        # Round the burst: a slow start, a long swing, then into the last shot.
+        to, eye = Vector(a['to']), Vector(a['from'])
+        near = 7.4 if not z else 9.6
+        ang = -1.15 + .22 * t + 1.35 * smooth((t - self.BURST + .1) / 1.5)
+        lift = .75 - .1 * t + 1.5 * smooth((t - self.BURST) / 1.6)
+        push = 1 - .13 * smooth(t / 1.05) + .34 * (1 - math.exp(-max(0, t - self.BURST) * 5))
+        orbit = self.mid + Vector((math.sin(ang) * near * push, -math.cos(ang) * near * push, lift))
+        cam.location = eye.lerp(orbit, shut)
+        cam.data.angle = math.radians(a['fov'] + ((30 if not z else 38) - a['fov']) * shut)
+        aim(cam, to.lerp(self.mid, shut))
+        e = cam.rotation_euler
+        cam.rotation_euler = (e[0], e[1], e[2])
+        cam.rotation_euler.rotate_axis('Z', .16 * math.sin(math.pi * smooth((t - .9) / 1.9)))
         cam.data.dof.use_dof = True
+        cam.data.dof.focus_distance = (cam.location - to.lerp(self.mid, shut)).length
+        cam.data.dof.aperture_fstop = 1.1 + 60 * (1 - shut) ** 3
+        up = smooth((t - self.SOLID + .3) / .7)
+        for d, w in self.studio:
+            d.energy = w * (.25 + .75 * up)
+        self.glare.default_value = min(1, .06 + t * 2.4) * (1 - smooth((t - 3.25) / .6)) * .62
+        self.spin.default_value = (0, 0, t * .5 + 1.2 * smooth((t - 2.6) / .9))
+        flash = math.exp(-max(0, t - self.BURST) * 6) if t >= self.BURST else .12 * smooth((t - .6) / .45)
+        self.heart.energy = 900 * flash
+        screen(smooth((t - 3.5) / .4))
+        for i, ch in enumerate(NAME):
+            light_key(ch, smooth((t - 3.5 - i * .035) / .14))
+        lit = .1 + .9 * smooth((t - 3.35) / .5)
+        M['under'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .16 * lit
+        M['glow'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 3 * lit
+        for o in self.real:
+            o.hide_render = t < self.SOLID - .03
 
     def frame(self, t):
-        away = smooth((t - 1.8) / 1.3)
-        for i, (c, e, home, key, parts) in enumerate(self.letters):
-            go = (t - self.DROP - i * .075) / self.FALL
-            f = max(0, min(1, go))
-            fall = f * f * (1.6 * f - .6)  # up a little first, then down hard
-            e.location = home.lerp(key, fall)
-            e.location.z += math.sin(math.pi * f) * .12
-            flat = Quaternion((1, 0, 0), -math.pi / 2)
-            e.rotation_quaternion = self.turn.slerp(flat, smooth(f * 1.1))
-            small = self.k + (.13 - self.k) * f ** 2.2
-            e.scale = (small,) * 3 if go < 1 else (1e-4,) * 3
-            dt = t - self.DROP - i * .075 - self.FALL
-            light_key(c, 0 if dt < 0 else 1 + 2.4 * math.exp(-dt * 7) * (1 - smooth(dt / .8)), math.sin(min(dt / .2, 1) * math.pi) if dt > 0 else 0)
-            for o, at, rot, start, spin, t0 in parts:
-                u = max(0, min(1, (t - t0) / .62))
-                v = 1 - (1 - u) ** 3 * (1 + 1.5 * u * math.cos(u * 4.4))  # lands, gives, settles
-                o.location = start.lerp(at, v)
-                left = (1 - u) ** 2
-                idle = Vector((math.sin(t * 5 + i) * .012, 0, math.cos(t * 4.4 + i * 1.7) * .012)) * u
-                o.location += idle
-                o.rotation_euler = [r + s * left for r, s in zip(rot, spin)]
-                if o.name in ('Name_B_2', 'Name_R_2'):  # the ball and the fan keep turning
-                    o.rotation_euler[1 if o.name == 'Name_R_2' else 2] += t * (9 if o.name == 'Name_R_2' else 2.4)
-        for o, p, q, spin, t0, dur in self.loose:
-            u = (t - t0) / dur
-            o.location = self.face @ (p.lerp(q, max(0, min(1, u))) * self.k)
-            o.rotation_euler = spin * t
-            o.scale = (self.k if 0 < u < 1 else 1e-4,) * 3
-        screen(smooth((t - 2.25) / .5))
-        up = .12 + .88 * smooth((t - 1.6) / 1.1)
-        for d, w in self.studio:
-            d.energy = w * up
-        for d, w in self.lamps:
-            d.energy = w * min(1, .3 + t * 2)
-        M['under'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .16 * up
-        M['glow'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 3 * up
-        m = mix(self.a, self.b, away)
-        push = .05 * (1 - away) * math.sin(min(t, 1.8) / 1.8 * math.pi / 2)
-        m['from'] = [x + (y - x) * push for x, y in zip(m['from'], m['to'])]
-        pose(m)
-        reach = (cam.location - Vector(m['to'])).length
-        cam.data.dof.focus_distance = self.far * (1 - push) + (reach - self.far) * smooth((t - 1.8) / .55)
-        cam.data.dof.aperture_fstop = .45 + 60 * smooth((t - 2.2) / .9) ** 2
-
-    def bake(self):
-        """Keys on every frame, because motion blur looks between them."""
-        moving = [o for o in bpy.data.objects if o.name.startswith(('Letter_', 'Name_'))] + [o for o, _, _ in name_keys.values()] + [cam]
-        for f in range(round(self.END * FPS) + 1):
-            self.frame(f / FPS)
-            for o in moving:
-                o.keyframe_insert('location', frame=f)
-                if o.name.startswith('Letter_') or o == cam or o.name.startswith('Name_'):
-                    o.keyframe_insert('rotation_quaternion' if o.rotation_mode == 'QUATERNION' else 'rotation_euler', frame=f)
-                    if o != cam:
-                        o.keyframe_insert('scale', frame=f)
-            cam.data.keyframe_insert('lens', frame=f)
-            cam.data.dof.keyframe_insert('focus_distance', frame=f)
-            cam.data.dof.keyframe_insert('aperture_fstop', frame=f)
-            for d, _ in self.studio + self.lamps:
-                d.keyframe_insert('energy', frame=f)
-            for m in [M['screen'], M['under'], M['glow']] + [m for _, *two in name_keys.values() for m in two]:
-                m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].keyframe_insert('default_value', frame=f)
+        self.liquid(t)
+        self.still_part(t)
 
 
 if MODE == 'preview':
@@ -648,16 +736,12 @@ if MODE.startswith(('intro', 'story')):
     # story:NAME draws a few small ones to look at.
     kind, n, *span = MODE.split(':')
     film = Film(n)
-    film.bake()
-    s.render.use_motion_blur = True
-    s.render.motion_blur_shutter = .5
-    s.render.fps = FPS
-    s.cycles.samples = 48 if kind == 'intro' else 24
+    s.cycles.samples = 40 if kind == 'intro' else 20
+    s.cycles.max_bounces = 5
     size(SHOTS[n], (1080 if n == 'hero' else 1280) if kind == 'intro' else (450 if n == 'hero' else 640))
     folder = os.path.join(OUT, f'{kind}-{n}')
     os.makedirs(folder, exist_ok=True)
-    frames = range(int(span[0]), int(span[1])) if span else (6, 18, 30, 45, 66, 90, 104, 112, 120, 132, 150, 191)
-    s.render.use_persistent_data = kind == 'intro'
+    frames = range(int(span[0]), int(span[1])) if span else (0, 24, 48, 60, 64, 70, 84, 108, 132, 148, 162, 174, 186, 196, 206, 216, 230, 257)
     for f in frames:
-        s.frame_set(f)
+        film.frame(f / FPS)
         still(os.path.join(folder, f'{f:04d}.png'))

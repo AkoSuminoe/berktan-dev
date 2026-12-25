@@ -13,6 +13,7 @@ export type SceneProps = { onReady: () => void; onLost: () => void };
  */
 export default function SceneFrame({
   still,
+  tall,
   alt,
   sizes,
   className = '',
@@ -23,6 +24,8 @@ export default function SceneFrame({
   after = 0,
 }: {
   still: StaticImageData;
+  /** Another picture for narrow screens, where the frame is upright. */
+  tall?: StaticImageData;
   alt: string;
   sizes: string;
   className?: string;
@@ -72,13 +75,18 @@ export default function SceneFrame({
   const fade = 'transition-opacity duration-500 ease-out-strong';
   return (
     <div ref={box} className={`relative ${className}`}>
-      <Image
-        src={still}
-        alt={alt}
-        fill
-        sizes={sizes}
-        className={`${fit === 'cover' ? 'object-cover' : 'object-contain'} ${fade} ${shown ? 'opacity-0' : ''}`}
-      />
+      {[still, ...(tall ? [tall] : [])].map((src) => (
+        <Image
+          key={src.src}
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          className={`${fit === 'cover' ? 'object-cover' : 'object-contain'} ${fade} ${shown ? 'opacity-0' : ''} ${
+            !tall ? '' : src === tall ? 'sm:hidden' : 'hidden sm:block'
+          }`}
+        />
+      ))}
       {live && (
         <div aria-hidden="true" className={`absolute inset-0 ${fade} ${shown ? '' : 'opacity-0'}`}>
           {children({ onReady, onLost })}

@@ -83,7 +83,31 @@ function paperPlane() {
   return g;
 }
 
-function World({ track }: { track: RefObject<HTMLElement | null> }) {
+type Props = { track: RefObject<HTMLElement | null>; onMove: (s: number) => void };
+
+/*
+ * Where on the road each moment of the scroll is: a curve through the stops
+ * whose speed never jumps. It slows to about a third at a stop, so there is
+ * time to read, and never stands still, because stopping is what felt jerky.
+ */
+function pace(marks: number[]) {
+  const gap = marks.slice(1).map((m, i) => m - marks[i]);
+  const slope = marks.map((_, i) => 0.34 * Math.min(gap[i - 1] ?? gap[i], gap[i] ?? gap[i - 1]));
+  return (s: number) => {
+    const i = Math.min(gap.length - 1, Math.floor(s));
+    const t = s - i;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (
+      (2 * t3 - 3 * t2 + 1) * marks[i] +
+      (t3 - 2 * t2 + t) * slope[i] +
+      (3 * t2 - 2 * t3) * marks[i + 1] +
+      (t3 - t2) * slope[i + 1]
+    );
+  };
+}
+
+function World({ track, onMove }: Props) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
   const scene = useThree((s) => s.scene);
@@ -94,7 +118,7 @@ function World({ track }: { track: RefObject<HTMLElement | null> }) {
     const world = buildWorld();
     const road = buildRoad();
     // Which part of the road each stop is on, by distance travelled.
-    road.arcLengthDivisions = 600;
+    road.arcLengthDivisions = 4000;
     const marks = AT.map((x) => {
       let [a, b] = [0, 1];
       for (let i = 0; i < 24; i++) {
@@ -114,7 +138,7 @@ function World({ track }: { track: RefObject<HTMLElement | null> }) {
     return {
       ...world,
       road,
-      marks,
+      along: pace(marks),
       halos,
       tube: new TubeGeometry(road, 700, 0.028, 6),
       paper: paperPlane(),
@@ -145,7 +169,7 @@ function World({ track }: { track: RefObject<HTMLElement | null> }) {
     kit.haloMat.uniforms.uScale.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)));
   }, [camera, size, gl, kit]);
 
-  const now = useRef({ s: -1, x: 0, y: 0 });
+  const now = useRef({ s: -1, v: 0, x: 0, y: 0, mx: 0, my: 0, roll: 0, yaw: 0, pitch: 0, last: -1, rush: 0 });
   const tmp = useMemo(() => ({ p: new Vector3(), d: new Vector3(), eye: new Vector3(), look: new Vector3() }), []);
 
   useEffect(() => {
@@ -164,26 +188,49 @@ function World({ track }: { track: RefObject<HTMLElement | null> }) {
     const dt = Math.min(raw, 0.05);
     const n = now.current;
     const r = el.getBoundingClientRect();
-    const far = MathUtils.clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1) * (AT.length - 1);
-    n.s = n.s < 0 ? far : MathUtils.damp(n.s, far, 7, dt);
+    const stage = el.firstElementChild!.clientHeight;
+    const far = MathUtils.clamp(-r.top / Math.max(1, r.height - stage), 0, 1) * (AT.length - 1);
+    if (n.s < 0) n.s = far;
+    // A critically damped spring: it has a speed of its own, so the steps of a
+    // wheel arrive as one glide.
+    const w = 7.5;
+    const e = Math.exp(-w * dt);
+    const off = n.s - far;
+    const push = n.v + w * off;
+    n.s = far + (off + push * dt) * e;
+    n.v = (n.v - w * push * dt) * e;
+    if (Math.abs(n.s - far) < 1e-5 && Math.abs(n.v) < 1e-5) n.s = far;
+    n.s = MathUtils.clamp(n.s, 0, AT.length - 1);
+    if (n.s !== n.last) onMove((n.last = n.s));
 
-    // It rests at each stop and hurries between them.
-    const i = Math.min(AT.length - 2, Math.floor(n.s));
-    const f = MathUtils.smootherstep(n.s - i, 0.16, 0.84);
-    const u = MathUtils.lerp(kit.marks[i], kit.marks[i + 1], f);
+    const u = kit.along(n.s);
     const t = clock.elapsedTime;
 
     kit.road.getPointAt(u, tmp.p);
     kit.road.getTangentAt(u, tmp.d);
     kit.roadMat.uniforms.uDone.value = u;
+    // It leans into bends and into speed, a little after the fact.
+    const yaw = -Math.atan2(tmp.d.z, tmp.d.x);
+    const rush = MathUtils.clamp(n.v, -1.6, 1.6);
+    const lean = MathUtils.clamp((yaw - n.yaw) * 5, -0.6, 0.6) + rush * 0.16;
+    n.yaw = MathUtils.damp(n.yaw, yaw, 6, dt);
+    n.pitch = MathUtils.damp(n.pitch, Math.asin(MathUtils.clamp(tmp.d.y, -1, 1)) + Math.abs(rush) * 0.05, 6, dt);
+    n.roll = MathUtils.damp(n.roll, lean, 4, dt);
+    n.rush = MathUtils.damp(n.rush, rush, 3, dt);
+    n.mx = MathUtils.damp(n.mx, n.x, 3, dt);
+    n.my = MathUtils.damp(n.my, n.y, 3, dt);
     plane.current.position.copy(tmp.p);
     plane.current.position.y += 0.12 + Math.sin(t * 1.6) * 0.035;
-    plane.current.rotation.set(Math.sin(t * 1.1) * 0.09 - tmp.d.z * 0.8, -Math.atan2(tmp.d.z, tmp.d.x), Math.asin(MathUtils.clamp(tmp.d.y, -1, 1)));
+    plane.current.rotation.set(Math.sin(t * 1.1) * 0.07 + n.roll, n.yaw, n.pitch);
 
     const up = Math.max(0, tmp.p.y - 0.62);
     const wide = size.width >= 1024;
-    tmp.eye.set(tmp.p.x - 0.8 - up * 0.5 + n.x * 0.35, 2.35 + up * 1.05 - n.y * 0.18, (wide ? 9.6 : 11.5) + up * 0.55);
-    tmp.look.set(tmp.p.x + 0.9 + up * 0.4, 2.15 + up * 0.72, -2.4);
+    // On a short phone the card reaches higher, so the road does too.
+    const low = wide ? 0 : MathUtils.clamp(2.1 - size.height / size.width, 0, 0.6) * 3.2;
+    // The camera trails a little when things speed up and catches up after.
+    const back = Math.abs(n.rush) * 0.7;
+    tmp.eye.set(tmp.p.x - 0.8 - up * 0.5 - n.rush * 0.55 + n.mx * 0.35, 2.35 + up * 1.05 - n.my * 0.18 + back * 0.12, (wide ? 9.6 : 11.5) + up * 0.55 + back);
+    tmp.look.set(tmp.p.x + 0.9 + up * 0.4 - n.rush * 0.25, 2.15 + up * 0.72 - low, -2.4);
     camera.position.copy(tmp.eye);
     camera.lookAt(tmp.look);
   });
@@ -209,10 +256,10 @@ function World({ track }: { track: RefObject<HTMLElement | null> }) {
   );
 }
 
-export default function JourneyCanvas({ onReady, onLost, track }: SceneProps & { track: RefObject<HTMLElement | null> }) {
+export default function JourneyCanvas({ onReady, onLost, track, onMove }: SceneProps & Props) {
   return (
     <Stage onReady={onReady} onLost={onLost} camera={{ fov: 38, near: 0.5, far: 70 }} exposure={1.15}>
-      <World track={track} />
+      <World track={track} onMove={onMove} />
     </Stage>
   );
 }

@@ -360,25 +360,39 @@
   mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 80%, transparent);
 }
 
-html[data-intro='wait'] .hero-stills {
-  opacity: 0;
-  transition: none;
-}
-html[data-intro='play'] .hero-stills {
-  opacity: 0;
-}
+/* The film lies over the still from the start, black until its first frame.
+   Hiding the still instead would tell the browser, and anyone measuring, that
+   the page's main picture arrives when the film is over. */
+html[data-intro='wait'] .hero-video,
 html[data-intro='play'] .hero-video {
+  background: #050506;
   opacity: 1;
   transition: none;
 }
 
-/* The film's own camera pulls back between 1.8s and 3.1s; on a phone the
-   frame travels with it. */
+/* The droplets are together again after 2.6s; on a phone the frame then travels
+   to its place while the film's camera does the same. Until that moment the
+   film has the whole screen, so nothing fades its edges. */
 html[data-intro='wait'] .hero-frame {
   transform: translateY(var(--intro-y, 0)) scale(var(--intro-s, 1));
 }
 html[data-intro='play'] .hero-frame {
-  animation: hero-settle 1300ms var(--ease-in-out-strong) 1800ms both;
+  animation: hero-settle 1300ms var(--ease-in-out-strong) 2600ms both;
+}
+@media (max-width: 1023px) {
+  html[data-intro='wait'] .hero-video {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  html[data-intro='play'] .hero-video {
+    animation: hero-edges 2ms linear 2640ms both;
+  }
+}
+@keyframes hero-edges {
+  from {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 
 @keyframes hero-settle {
@@ -397,12 +411,12 @@ html[data-intro='play'] .hero-frame {
 }
 html[data-intro='play'],
 html[data-intro='ended'] {
-  --hero-base: 2500ms;
+  --hero-base: 3450ms;
 }
 @media (min-width: 1024px) {
   html[data-intro='play'],
   html[data-intro='ended'] {
-    --hero-base: 2200ms;
+    --hero-base: 3150ms;
   }
 }
 html[data-intro='wait'] .hero-line {
@@ -903,182 +917,156 @@ a:active > * .pill {
 
 /*
  * ---------------------------------------------------------------------------
- * CV trace ("Stack, with receipts", /cv). See CvTrace.tsx.
+ * /cv: the skills, the box that follows them, the project pictures
  * ---------------------------------------------------------------------------
- * Matches are MARKED, never isolated: nothing else dims, so contrast, Ctrl+F
- * and print are identical with or without a pressed skill.
  */
-.cv-trace-bar {
-  position: absolute;
-  left: -0.75rem;
-  top: 0.125rem;
-  bottom: 0.125rem;
-  width: 2px;
-  border-radius: 999px;
-  background: #828fff;
-  box-shadow: 0 0 12px rgba(130, 143, 255, 0.45);
-  opacity: 0;
-  /* Grows down from the title, the direction the eye reads the entry. */
-  transform: scaleY(0.45);
-  transform-origin: top;
+.skill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.625rem;
+  padding: 0.4375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: left;
+  color: #f5f5f7;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.5);
   transition:
-    opacity 280ms var(--ease-out-strong),
-    transform 280ms var(--ease-out-strong);
+    background-color 160ms var(--ease-out-strong),
+    box-shadow 160ms var(--ease-out-strong),
+    transform 120ms var(--ease-out-strong);
+}
+.skill-plain {
+  color: #9d9da7;
+  background: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+button.skill:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.skill:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+@media (pointer: coarse) {
+  .skill {
+    padding-block: 0.6875rem;
+  }
+}
+.skill[aria-expanded='true'] {
+  background: rgba(130, 143, 255, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(130, 143, 255, 0.55);
+}
+.skill:focus-visible {
+  outline: 2px solid rgba(130, 143, 255, 0.8);
+  outline-offset: 2px;
+}
+/* The outside carries it from skill to skill, the inside opens and closes. */
+.skill-box {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  top: 0;
+  width: min(20.5rem, 100%);
   pointer-events: none;
 }
-@media (min-width: 1024px) {
-  .cv-trace-bar {
-    left: -1.5rem;
-  }
+.skill-box[data-moves] {
+  transition: transform 260ms var(--ease-out-strong);
 }
-.cv-entry[data-trace] > .cv-trace-bar {
-  opacity: 1;
-  transform: none;
-}
-
-/*
- * Skill chips. Borderless at rest (a rail of 25 outlined pills reads as a
- * filter sidebar), a soft lit state when an entry is hovered, a lavender
- * pressed state when pinned. Colour and background only: no movement on
- * something hovered tens of times a visit.
- */
-.cv-skill {
-  transition:
-    color 200ms var(--ease-out-strong),
-    background-color 200ms var(--ease-out-strong),
-    box-shadow 200ms var(--ease-out-strong);
-}
-/* Raw CSS escapes Tailwind's hoverOnlyWhenSupported, so gate it by hand:
-   a touch tap would otherwise leave a skill looking active after unpinning. */
-@media (hover: hover) and (pointer: fine) {
-  .cv-skill:hover {
-    color: #f5f5f7;
-    background-color: rgba(255, 255, 255, 0.06);
-  }
-}
-.cv-skill[data-active] {
-  color: #f5f5f7;
-  background-color: rgba(255, 255, 255, 0.06);
-}
-/* Reverse lighting waits 70ms, so a cursor crossing the ledger does not
-   flicker the rail on every entry it passes over. */
-.cv-skill[data-lit] {
-  color: #f5f5f7;
-  background-color: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(130, 143, 255, 0.3);
-  transition-delay: 70ms;
-}
-.cv-skill[aria-pressed='true'] {
-  color: #f5f5f7;
-  background-color: rgba(130, 143, 255, 0.15);
-  box-shadow: inset 0 0 0 1px rgba(130, 143, 255, 0.38);
-}
-/* The receipts list appears without motion on purpose: it changes on every
-   skill hover, and keyframes on a rapidly retriggered element replay each
-   time (a banned pattern, see AI_MEMORY section 2). */
-@media (prefers-reduced-motion: reduce) {
-  .cv-trace-bar {
-    transform: none;
-    transition: opacity 160ms ease;
-  }
-}
-@media (prefers-contrast: more) {
-  .cv-skill[aria-pressed='true'] {
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
-  }
-}
-
-/*
- * ---------------------------------------------------------------------------
- * The paper and its preview tab (/cv, CvDesk.tsx)
- * ---------------------------------------------------------------------------
- */
-/* The paper may use the margin the text does not. */
-.cv-desk-column {
-  margin-right: calc(-1 * clamp(0px, (100vw - 72rem) / 2 - 1rem, 8.5rem));
-}
-.cv-tab {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: min(100%, 21rem);
-  --y: 0px;
+.skill-card {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #131319;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 24px 60px -12px rgba(0, 0, 0, 0.85),
+    0 4px 14px rgba(0, 0, 0, 0.5);
   opacity: 0;
   visibility: hidden;
-  /* Swings out from behind the text, level with the line that opened it. */
-  transform: translateY(var(--y)) perspective(900px) translateX(28px) rotateY(-16deg);
-  transform-origin: left center;
+  transform: scale(0.92);
   transition:
-    opacity 180ms var(--ease-out-strong),
-    transform 180ms var(--ease-out-strong),
-    visibility 0s 180ms;
+    opacity 130ms ease,
+    transform 130ms var(--ease-out-strong),
+    visibility 0s 130ms;
 }
-.cv-tab[data-open] {
+.skill-box[data-open] .skill-card {
   opacity: 1;
   visibility: visible;
-  transform: translateY(var(--y)) perspective(900px) translateX(0) rotateY(0deg);
+  pointer-events: auto;
+  transform: none;
   transition:
-    opacity 220ms var(--ease-out-strong),
-    transform 320ms var(--ease-out-strong),
+    opacity 160ms ease,
+    transform 260ms var(--ease-out-strong),
     visibility 0s;
 }
-.cv-tab .bezel-core,
-[data-preview-slot] .bezel-core {
-  background: #111116;
-}
-.cv-tab-in {
-  transition: opacity 200ms var(--ease-out-strong);
+.skill-in {
+  transition: opacity 180ms ease;
   @starting-style {
     opacity: 0;
   }
 }
-.cv-peek,
-.cv-term {
-  color: #f5f5f7;
-  transition:
-    color 200ms var(--ease-out-strong),
-    background-color 200ms var(--ease-out-strong);
+.skill-art {
+  aspect-ratio: 2 / 1;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(130, 143, 255, 0.16), transparent 70%), #0b0b10;
 }
-.cv-peek {
+.skill-link {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 999px;
-  padding: 0.375rem 0.75rem 0.375rem 0.625rem;
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-.cv-term {
-  text-decoration: underline dotted rgba(130, 143, 255, 0.8);
-  text-underline-offset: 0.22em;
+  padding-block: 0.25rem;
+  color: #a4adff;
+  transition: color 160ms ease;
 }
 @media (pointer: coarse) {
-  .cv-peek {
-    padding-block: 0.625rem;
+  .skill-link {
+    padding-block: 0.5rem;
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .cv-peek:hover {
-    background: rgba(255, 255, 255, 0.1);
-  }
-  .cv-term:hover {
-    color: #828fff;
+  .skill-link:hover {
+    color: #f5f5f7;
   }
 }
-.cv-peek[aria-expanded='true'] {
-  background: rgba(130, 143, 255, 0.18);
-}
-.cv-term[aria-expanded='true'] {
-  color: #828fff;
-}
-.cv-peek:focus-visible,
-.cv-term:focus-visible {
-  outline: 2px solid rgba(130, 143, 255, 0.7);
+.skill-link:focus-visible {
+  outline: 2px solid rgba(130, 143, 255, 0.8);
   outline-offset: 2px;
   border-radius: 4px;
 }
-.cv-peek:focus-visible {
-  border-radius: 999px;
+.cv-art {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 1.25rem;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(130, 143, 255, 0.13), transparent 70%), #0a0a0e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+}
+/* Where a link in the box lands: the entry says "here" once. */
+.cv-entry h3 {
+  transition: color 400ms ease;
+}
+.cv-entry:target h3 {
+  animation: cv-here 2.4s ease;
+}
+@keyframes cv-here {
+  0%,
+  45% {
+    color: #a4adff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skill-box[data-moves] {
+    transition: none;
+  }
+  .skill-card,
+  .skill-box[data-open] .skill-card {
+    transform: none;
+  }
 }
 
 /* The drawings. Each rests on its last frame, which is what reduced motion
@@ -1099,6 +1087,22 @@ a:active > * .pill {
   }
   .cvp-pod-3 {
     animation-delay: 320ms;
+  }
+  /* Nothing starts before it is seen, or carries on after. */
+  [data-wait] .cvp * {
+    animation: none;
+  }
+  [data-off] .cvp * {
+    animation-play-state: paused;
+  }
+  .cvp-type {
+    animation: cvp-in 360ms var(--ease-out-strong) backwards;
+  }
+  .cvp-stop {
+    animation: cvp-stop 420ms var(--ease-out-strong) backwards;
+  }
+  .cvp-run {
+    animation: cvp-run 2.2s var(--ease-in-out-strong) 500ms infinite;
   }
   .cvp-orbit {
     animation: cvp-orbit 3.2s linear infinite;
@@ -1147,6 +1151,23 @@ a:active > * .pill {
 }
 .cvp-orbit {
   offset-distance: 100%;
+}
+.cvp-run {
+  transform: translateX(208px);
+}
+@keyframes cvp-run {
+  0% {
+    transform: none;
+  }
+  42%,
+  58% {
+    transform: translateX(104px);
+  }
+}
+@keyframes cvp-stop {
+  from {
+    opacity: 0.15;
+  }
 }
 @keyframes cvp-draw {
   from {
@@ -1201,16 +1222,6 @@ a:active > * .pill {
     transform: translateX(46px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cv-tab,
-  .cv-tab[data-open] {
-    transform: translateY(var(--y));
-    transition:
-      opacity 160ms ease,
-      visibility 0s;
-  }
-}
-
 /*
  * ---------------------------------------------------------------------------
  * CV print (/cv only)
@@ -1244,7 +1255,6 @@ a:active > * .pill {
   /* Breadcrumbs, the download row, the footer: navigation has no meaning on
      paper, and the page it would point at is the one in your hand. */
   .cv-actions,
-  .cv-desk,
   main:has(.cv-sheet) footer {
     display: none !important;
   }
@@ -1267,34 +1277,18 @@ a:active > * .pill {
     color: #5a5a64 !important;
   }
 
-  /* The trace is a screen interaction: a pinned skill must not print. */
-  .cv-trace-bar,
-  .cv-receipts-slot,
-  .cv-trace-hint {
+  .cv-art,
+  .skill-box {
     display: none !important;
   }
-  .cv-term {
-    text-decoration: none;
-  }
-  .cv-skill {
+  .skill {
+    padding: 0 0.5rem 0 0;
     background: none !important;
     box-shadow: none !important;
   }
 
-  .cv-sheet {
-    display: block !important;
-  }
-  /* One column on paper; the sticky rail would print as a narrow strip. */
-  #cv-ledger {
-    display: block !important;
-  }
-  #cv-ledger > * {
-    margin-top: 1.5rem;
-  }
-  #cv-ledger [class*='sticky'] {
-    position: static !important;
-    max-height: none !important;
-    overflow: visible !important;
+  .cv-section {
+    margin-top: 1.5rem !important;
   }
 
   .cv-entry {
@@ -1349,6 +1343,39 @@ a:active > * .pill {
  * The road so far (/about). The model fades out at its edges, and under the
  * words, so they never compete with a lit window.
  */
+/* The range has no edges: the arm, the lane and the light run out of the
+   picture instead of being cut off. */
+.aim-view {
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 97%, transparent), linear-gradient(transparent, #000 5%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+/* A phone on its side: all of it has to fit between the bars. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .aim-view {
+    aspect-ratio: auto;
+    height: 84svh;
+  }
+}
+/* Live, the words hang in front of the scene and Journey.tsx moves them. The
+   height is what the list had in flow, so the page around it stays put. */
+.journey[data-live] {
+  height: calc(var(--stops) * 100svh);
+}
+.journey[data-live] .journey-words {
+  position: absolute;
+  inset: 0;
+  margin-top: 0;
+}
+.journey[data-live] ol {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.journey[data-live] li {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .journey-view {
   mask-image: linear-gradient(transparent, #000 14%, #000 82%, transparent);
 }

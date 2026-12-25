@@ -22,7 +22,7 @@
  * - `live`: reachable on the internet today.
  * - `in-progress`: being built; nothing about it may be stated as a result.
  * - `shipped`: finished and public.
- * - `built`: finished hardware or software that is not hosted anywhere.
+ * - `built`: finished hardware or software that nobody can open online.
  *
  * The mobile number on the DOCX is deliberately absent, from the page AND the
  * generated PDF: both are public and indexed, a scraped number cannot be
@@ -122,7 +122,7 @@ export const cv = {
   /** Shown as the "as of" line, so an old print is obvious. */
   updated: 'December 2026',
   /** The same date, machine readable, for the sitemap's lastmod and the PDF. */
-  updatedIso: '2026-12-20',
+  updatedIso: '2026-12-25',
 
   /*
    * The four screening answers a graduate recruiter looks for first. Every
@@ -309,13 +309,13 @@ export const cv = {
       id: 'vigil',
       name: 'Vigil, log triage agent',
       context: 'GDG London AI DevCamp Hackathon, Oct 2026',
-      status: 'live',
+      status: 'built',
       stack: 'Python, Google ADK',
       bullets: [
         'Solo-built AI agent that reads server logs, groups related errors and writes incident reports.',
       ],
       uses: ['python', 'adk'],
-      evidence: [{ kind: 'live', href: 'https://vigil.berktan.dev', display: 'vigil.berktan.dev' }],
+      /* No link: vigil.berktan.dev stopped answering in December 2026. */
     },
     {
       id: 'whisper',

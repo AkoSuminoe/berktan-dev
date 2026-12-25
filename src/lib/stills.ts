@@ -4,6 +4,7 @@
  * week (minimumCacheTTL), and a re-rendered picture under the same name would
  * go on showing the old one until then.
  */
+export { default as aimtraceTall } from '../../public/3d/aimtrace-tall.webp';
 export { default as aimtrace } from '../../public/3d/aimtrace-still.webp';
 export { default as crt } from '../../public/3d/lab-crt.webp';
 export { default as crtFront } from '../../public/3d/lab-crt-front.webp';

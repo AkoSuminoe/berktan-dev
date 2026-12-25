@@ -67,19 +67,26 @@ function make(seed: number, shake: number, rest: [number, number], pull: [number
     if (i) speed[i] = Math.hypot(x - path[i * 2 - 2], y - path[i * 2 - 1]) * RATE;
   }
   speed[0] = speed[1];
-  const at = (i: number) => ({ x: path[i * 2], y: path[i * 2 + 1] });
-  const mark = at(MARK);
+  return { path, speed, ...read(path, MARK) };
+}
+
+/** What a recording says about the shot at sample `end`. */
+export function read(path: ArrayLike<number>, end: number) {
+  const mark = { x: path[end * 2], y: path[end * 2 + 1] };
+  const from = Math.max(0, end - 120);
+  const to = Math.max(from + 1, end - 20);
   let cx = 0;
   let cy = 0;
-  for (let i = MARK - 120; i < MARK - 20; i++) {
-    cx += path[i * 2] / 100;
-    cy += path[i * 2 + 1] / 100;
+  for (let i = from; i < to; i++) {
+    cx += path[i * 2] / (to - from);
+    cy += path[i * 2 + 1] / (to - from);
   }
   let hold = 0;
   let last = 0;
-  for (let i = MARK - 120; i < MARK - 20; i++) hold = Math.max(hold, Math.hypot(path[i * 2] - cx, path[i * 2 + 1] - cy));
-  for (let i = MARK - 20; i < MARK; i++) last += speed[i + 1] / RATE;
-  return { path, speed, mark, hold, last, ring: Math.max(0, 10 - Math.floor(Math.hypot(mark.x, mark.y) / RING)) };
+  for (let i = from; i < to; i++) hold = Math.max(hold, Math.hypot(path[i * 2] - cx, path[i * 2 + 1] - cy));
+  for (let i = Math.max(1, end - 19); i <= end; i++)
+    last += Math.hypot(path[i * 2] - path[i * 2 - 2], path[i * 2 + 1] - path[i * 2 - 1]);
+  return { mark, hold, last, ring: Math.max(0, 10 - Math.floor(Math.hypot(mark.x, mark.y) / RING)) };
 }
 
 export const attempts: Attempt[] = [
